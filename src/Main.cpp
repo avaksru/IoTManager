@@ -1,6 +1,5 @@
 #include "Main.h"
 #include <time.h>
-#include <SPI.h>
 #include "classes/IoTDB.h"
 #include "classes/IoTBench.h"
 #ifndef LIBRETINY
@@ -196,17 +195,14 @@ void setup() {
         ESP.restart();
     } 
 #endif // RESTART_DEBUG_INFO
-    // настраиваем микроконтроллер
-    configure("/config.json");
-
     stopErrorMarker(SETUPCONF_ERRORMARKER);
 
     initErrorMarker(SETUPSCEN_ERRORMARKER);
 
     // подготавливаем сценарии
-    iotScen.loadScenario("/scenario.txt");
+
     // создаем событие завершения инициализации основных моментов для возможности выполнения блока кода при загрузке
-    createItemFromNet("onInit", "1", 1);
+
 //    elementsLoop(); //Для работы MQTT Брокера перенес ниже, иначе брокер падает если вызван до routerConnect();
 
     stopErrorMarker(SETUPSCEN_ERRORMARKER);
@@ -223,53 +219,11 @@ void setup() {
         SerialPrint("i", "NET", "Using Ethernet connection");
         ethernetInit();
     } else {
-        // Используем WiFi по умолчанию
-        // Примечание: SPI Ethernet (W5500) поддерживается только для ESP32 классический
-        // Для ESP32-S3 и ESP32-C6 используется только WiFi
-        #if defined(esp32_4mb) || defined(esp32_4mb3f) || defined(esp32_16mb) || defined(esp32cam_4mb)
-        // Для классических ESP32 попробуем обнаружить W5500 через SPI
-        SerialPrint("i", "NET", "Attempting auto-detect W5500 Ethernet...");
-        int csPin = 10;      // CS пин для W5500 по умолчанию
-        int intPin = 4;     // INT пин для W5500 по умолчанию
-        
-        jsonRead(settingsFlashJson, "ethCsPin", csPin);
-        jsonRead(settingsFlashJson, "ethIntPin", intPin);
-        
-        // Инициализируем SPI
-        SPI.begin(18, 19, 23, csPin);  // SCK, MISO, MOSI, CS
-        
-        // Пытаемся прочитать версионный регистр W5500 для обнаружения
-        // W5500 имеет регистр версии по адресу 0x0039, который должен содержать 0x04
-        pinMode(csPin, OUTPUT);
-        digitalWrite(csPin, LOW);
-        SPI.transfer(0x00);  // Адрес high byte
-        SPI.transfer(0x39);  // Адрес low byte  
-        SPI.transfer(0x00);  // Контрольный байт (чтение)
-        uint8_t version = SPI.transfer(0x00);  // Читаем версию
-        digitalWrite(csPin, HIGH);
-        
-        SerialPrint("i", "NET", "W5500 version register: 0x" + String(version, HEX));
-        
-        if (version == 0x04) {
-            // W5500 обнаружен!
-            SerialPrint("i", "NET", "W5500 detected! Using Ethernet connection");
-            // Регистрируем обработчик событий Ethernet
-            WiFi.onEvent(onEthEvent);
-            // Инициализируем Ethernet
-            ETH.begin(ETH_PHY_W5500);
-            ETH.setHostname("IoTManager");
-            // Отключаем WiFi
-            WiFi.disconnect(true);
-            WiFi.mode(WIFI_OFF);
-        } else {
-            SerialPrint("i", "NET", "W5500 not detected, using WiFi connection");
-            WiFiUtilsItit();
-        }
-        #else
-        // Для ESP32-S3, ESP32-C6 и других используем только WiFi
-        SerialPrint("i", "NET", "Using WiFi connection (SPI Ethernet not available for this platform)");
+        // Используем WiFi по умолчанию.
+        // Автоопределение W5500 убрано: при useEthernet == 0 не инициализируем SPI Ethernet,
+        // чтобы не захватывать GPIO 23 (MOSI по умолчанию), который может использоваться под relay.
+        SerialPrint("i", "NET", "Using WiFi connection");
         WiFiUtilsItit();
-        #endif
     }
 #endif
 // инициализация асинхронного веб сервера и веб сокетов
@@ -289,6 +243,14 @@ void setup() {
 #endif
 
     stopErrorMarker(SETUPINET_ERRORMARKER);
+
+    // Загружаем конфигурацию и сценарии после инициализации SPI/сети,
+    // чтобы pinMode() модулей (в т.ч. GPIO 23) не перекрывались SPI.begin
+    initErrorMarker(SETUPSCEN_ERRORMARKER);
+    configure("/config.json");
+    iotScen.loadScenario("/scenario.txt");
+    createItemFromNet("onInit", "1", 1);
+    stopErrorMarker(SETUPSCEN_ERRORMARKER);
 
     // bool postMsgTelegram;
     // if (!jsonRead(settingsFlashJson, "debugTraceMsgTlgrm", postMsgTelegram, false)) postMsgTelegram = 1;

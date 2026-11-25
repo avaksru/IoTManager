@@ -1,7 +1,7 @@
 {
     "projectProp": {
         "platformio": {
-            "default_envs": "esp32c6_8mb"
+            "default_envs": "esp32_4mb3f"
         }
     },
     "modules": {
@@ -52,7 +52,7 @@
             },
             {
                 "path": "src/modules/virtual/Math",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/virtual/owmWeather",
@@ -60,7 +60,7 @@
             },
             {
                 "path": "src/modules/virtual/Ping",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/virtual/SaveConfig",
@@ -102,7 +102,7 @@
             },
             {
                 "path": "src/modules/exec/PressureRelay",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/sensors/A02Distance",
@@ -138,11 +138,11 @@
             },
             {
                 "path": "src/modules/sensors/Ble",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/sensors/Ble_part1",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/sensors/Ble_part2",
@@ -150,11 +150,11 @@
             },
             {
                 "path": "src/modules/sensors/Bme280",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/sensors/Bmp280",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/sensors/Dht1122",
@@ -198,7 +198,7 @@
             },
             {
                 "path": "src/modules/sensors/Hx710",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/sensors/Hx711",
@@ -206,7 +206,7 @@
             },
             {
                 "path": "src/modules/sensors/Impulse",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/sensors/Ina219",
@@ -222,11 +222,15 @@
             },
             {
                 "path": "src/modules/sensors/JHM1200",
-                "active": true
+                "active": false
+            },
+            {
+                "path": "src/modules/sensors/JHM1200v2",
+                "active": false
             },
             {
                 "path": "src/modules/sensors/ld2410",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/sensors/Max6675",
@@ -250,7 +254,7 @@
             },
             {
                 "path": "src/modules/sensors/MQgas",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/sensors/NoiseAdc",
@@ -258,7 +262,7 @@
             },
             {
                 "path": "src/modules/sensors/Ntc",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/sensors/Pcf8591",
@@ -278,11 +282,11 @@
             },
             {
                 "path": "src/modules/sensors/RCswitch",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/sensors/RTC",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/sensors/S8",
@@ -302,11 +306,11 @@
             },
             {
                 "path": "src/modules/sensors/Sht20",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/sensors/Sht30",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/sensors/SoftRTC",
@@ -318,13 +322,13 @@
             },
             {
                 "path": "src/modules/sensors/UART",
-                "active": true
+                "active": false
             }
         ],
         "executive_devices": [
             {
                 "path": "src/modules/exec/AnalogBtn",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/exec/BrokerMQTT",
@@ -344,7 +348,7 @@
             },
             {
                 "path": "src/modules/exec/EctoControlAdapter",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/exec/Enconder",
@@ -360,7 +364,7 @@
             },
             {
                 "path": "src/modules/exec/HttpGet",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/exec/IoTServo",
@@ -384,7 +388,7 @@
             },
             {
                 "path": "src/modules/exec/Multitouch",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/exec/MySensors",
@@ -396,11 +400,11 @@
             },
             {
                 "path": "src/modules/exec/Pcf8574",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/exec/Pwm32",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/exec/Pwm8266",
@@ -424,7 +428,7 @@
             },
             {
                 "path": "src/modules/exec/sysReset",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/exec/Tca9555",
@@ -470,7 +474,7 @@
             },
             {
                 "path": "src/modules/display/LedFX",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/display/Nextion",

@@ -23,7 +23,17 @@
         "i2cFreq": 100000,
         "wg": "group1",
         "udps": 0,
-        "debugTraceMsgTlgrm": 0
+        "debugTraceMsgTlgrm": 0,
+         "useEthernet": 0,
+        "ethCsPin": 10,
+        "ethIntPin": 4,
+        "ethRstPin": -1,
+        "ethDhcp": 0,
+        "ethIp": "192.168.0.200",
+        "ethGateway": "192.168.0.1",
+        "ethSubnet": "255.255.255.0",
+        "ethDns1": "8.8.8.8",
+        "ethDns2": "8.8.4.4"
     },
     "projectProp": {
         "platformio": {
@@ -446,11 +456,11 @@
             },
             {
                 "path": "src/modules/sensors/Sht20",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/sensors/Sht30",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/sensors/SoftRTC",

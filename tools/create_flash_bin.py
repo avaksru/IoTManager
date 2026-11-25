@@ -13,12 +13,16 @@
 # 3. Копирует bootloader файлы из bin/esp32bootloader
 # 4. Объединяет все bin файлы через esptool merge-bin
 # 5. Копирует результаты в iotm/<output_folder>
+#    (merged-образ также сохраняется как flash.bin — в .pio/build/<env>
+#     и в iotm/<output_folder>, чтобы имя flash.bin всегда означало
+#     объединённый образ для прошивки по адресу 0x0, см. README).
 
 import os
 import sys
 import subprocess
 import shutil
 import json
+import re
 
 def get_platformio_path():
     """Возвращает путь к PlatformIO в зависимости от операционной системы."""
@@ -97,10 +101,17 @@ def get_device_config(profile_data):
         return {
             "device_name": default_envs,
             "boot_app0": device_config.get("boot_app0", "0xe000"),
-            "bootloader": device_config.get("bootloader_qio_80m", "0x1000"),
+            # Поддержка обоих стилей ключей профиля: "bootloader" (новые env,
+            # например esp32c6_8mb) и "bootloader_qio_80m" (классический ESP32)
+            "bootloader": device_config.get("bootloader") or device_config.get("bootloader_qio_80m") or "0x1000",
             "firmware": device_config.get("firmware", "0x10000"),
             "partitions": device_config.get("partitions", "0x8000"),
-            "littlefs": device_config.get("littlefs", "0x290000")
+            "littlefs": device_config.get("littlefs", "0x290000"),
+            # Опциональные переопределения flash-параметров (актуальны для esp32c6,
+            # см. get_flash_params): flash_mode / flash_freq / flash_size
+            "flash_mode": device_config.get("flash_mode"),
+            "flash_freq": device_config.get("flash_freq"),
+            "flash_size": device_config.get("flash_size"),
         }
     except KeyError as e:
         print(f"ОШИБКА: Отсутствует ключ {e} в профиле")
@@ -122,6 +133,118 @@ def get_chip_type(device_name):
         return "esp32"
     else:
         return "esp32"  # Default
+
+
+_ESPTOOL_BASE = None       # (cmd_префикс, env) для вызовов esptool
+_ESPTOOL_VERSION = None
+
+
+def find_esptool_runtime():
+    """Ищет работающий способ вызвать esptool.
+
+    Пробует по очереди:
+    1. python, которым запущен скрипт (`python -m esptool`);
+    2. python PlatformIO (penv) с PYTHONPATH на пакеты tool-esptoolpy —
+       тот же esptool, которым собирает PlatformIO;
+    3. python PlatformIO без PYTHONPATH (если esptool установлен в penv).
+
+    Возвращает (cmd_префикс, env) или None.
+    """
+    candidates = [
+        ([sys.executable, "-m", "esptool"], None),
+    ]
+    try:
+        pio_dir = os.path.dirname(get_platformio_path())
+        penv_python = os.path.join(pio_dir, "python.exe" if os.name == "nt" else "python")
+        packages_dir = os.path.normpath(os.path.join(pio_dir, os.pardir, os.pardir, "packages"))
+        esptool_pkg = os.path.join(packages_dir, "tool-esptoolpy")
+        if os.path.isdir(esptool_pkg):
+            env = os.environ.copy()
+            prev = env.get("PYTHONPATH")
+            env["PYTHONPATH"] = esptool_pkg + (os.pathsep + prev if prev else "")
+            candidates.append(([penv_python, "-m", "esptool"], env))
+        if os.path.isfile(penv_python):
+            candidates.append(([penv_python, "-m", "esptool"], None))
+    except Exception:
+        pass
+
+    for cmd, env in candidates:
+        try:
+            result = subprocess.run(cmd + ["version"], capture_output=True, text=True, env=env)
+            if result.returncode == 0:
+                return cmd, env
+        except Exception:
+            continue
+    return None
+
+
+def get_esptool_runtime():
+    """Кеширующая обёртка над find_esptool_runtime; при неудаче завершает скрипт."""
+    global _ESPTOOL_BASE
+    if _ESPTOOL_BASE is None:
+        found = find_esptool_runtime()
+        if found is None:
+            print("ОШИБКА: esptool недоступен. Установите его в python, которым запущен скрипт:")
+            print(f"       \"{sys.executable}\" -m pip install esptool")
+            print("       или убедитесь, что в PlatformIO есть пакет tool-esptoolpy.")
+            sys.exit(1)
+        _ESPTOOL_BASE = found
+        cmd, env = found
+        print(f" esptool: {' '.join(cmd)}")
+        if env and env.get("PYTHONPATH"):
+            print(f"   PYTHONPATH={env['PYTHONPATH']}")
+    return _ESPTOOL_BASE
+
+
+def esptool_version():
+    """Мажорная версия esptool (0, если определить не удалось)."""
+    global _ESPTOOL_VERSION
+    if _ESPTOOL_VERSION is None:
+        try:
+            cmd, env = get_esptool_runtime()
+            result = subprocess.run(cmd + ["version"], capture_output=True, text=True, env=env)
+            out = (result.stdout or "") + (result.stderr or "")
+            m = re.search(r"esptool[^\r\nv]*v(\d+)", out)
+            _ESPTOOL_VERSION = int(m.group(1)) if m else 0
+        except Exception as e:
+            print(f" [WARN] Не удалось определить версию esptool: {e}")
+            _ESPTOOL_VERSION = 0
+    return _ESPTOOL_VERSION
+
+
+def esptool_dash_style():
+    """True для esptool v5+: команды и флаги пишутся через дефис (merge-bin, --flash-mode)."""
+    return esptool_version() >= 5
+
+
+def get_flash_params(chip, device_name, device_config):
+    """Возвращает flash-параметры для merge-bin / write_flash (список аргументов esptool).
+
+    Платы части партий ESP32-C6 (шилд OpenTherm) имеют флеш, разведённый в режиме
+    Dual Output (dout): образ, собранный с DIO/QIO, на них не стартует
+    («Invalid image block, can't boot» — см. README «Прошивка вручную»).
+    Поэтому для esp32c6 заголовок образа делаем dout — это совместимо и с обычными
+    платами. Значения можно переопределить ключами flash_mode / flash_freq /
+    flash_size в профиле устройства.
+    """
+    if chip != "esp32c6":
+        return []
+
+    name_lower = device_name.lower()
+    flash_size = device_config.get("flash_size")
+    if not flash_size:
+        if "16mb" in name_lower:
+            flash_size = "16MB"
+        elif "8mb" in name_lower:
+            flash_size = "8MB"
+        else:
+            flash_size = "4MB"
+    flash_mode = device_config.get("flash_mode") or "dout"
+    flash_freq = device_config.get("flash_freq") or "40m"
+    # esptool v5+ переименовал флаги: --flash-mode (дефисы), раньше --flash_mode
+    sep = "-" if esptool_dash_style() else "_"
+    return [f"--flash{sep}mode", flash_mode, f"--flash{sep}freq", flash_freq, f"--flash{sep}size", flash_size]
+
 
 def get_output_folder(profile_path):
     """Определяет папку вывода из имени профиля."""
@@ -165,7 +288,14 @@ def parse_hex_address(addr_str):
 
 def copy_bootloader_files(bootloader_dir, build_dir, device_name):
     """Копирует bootloader файлы в папку сборки."""
-    files_to_copy = ['boot_app0.bin', 'bootloader_qio_80m.bin']
+    files_to_copy = ['boot_app0.bin']
+    
+    # bootloader@0x0 (ESP32-C6/C3/S3/S2) генерируется PlatformIO при сборке
+    # (.pio/build/<env>/bootloader.bin); в bin/esp32bootloader лежит классический
+    # ESP32 bootloader (адрес 0x1000) — чипам с bootloader@0x0 его копировать нельзя.
+    need_classic_bootloader = get_chip_type(device_name) == "esp32"
+    if need_classic_bootloader:
+        files_to_copy.append('bootloader_qio_80m.bin')
     
     print(f"\n{'='*60}")
     print(f" Копирование bootloader файлов")
@@ -188,14 +318,19 @@ def copy_bootloader_files(bootloader_dir, build_dir, device_name):
     bootloader_src = os.path.join(build_dir, 'bootloader_qio_80m.bin')
     bootloader_dst = os.path.join(build_dir, 'bootloader.bin')
     
-    if os.path.exists(bootloader_src):
-        if not os.path.exists(bootloader_dst):
-            shutil.copy2(bootloader_src, bootloader_dst)
-            print(f"  [OK] bootloader_qio_80m.bin -> bootloader.bin")
+    if os.path.exists(bootloader_dst):
+        print(f"  [OK] bootloader.bin уже существует")
+    elif os.path.exists(bootloader_src) and need_classic_bootloader:
+        shutil.copy2(bootloader_src, bootloader_dst)
+        print(f"  [OK] bootloader_qio_80m.bin -> bootloader.bin")
+    else:
+        if need_classic_bootloader:
+            print(f"  [WARN] bootloader.bin не найден, источник {bootloader_src} отсутствует")
         else:
-            print(f"  [OK] bootloader.bin уже существует")
+            print(f"  [WARN] Для {device_name} ({get_chip_type(device_name)}) bootloader.bin должен создать PlatformIO при сборке")
+            print(f"        Выполните: platformio run --environment {device_name}, затем повторите")
 
-def create_merge_bin(build_dir, output_dir, chip, config, output_filename):
+def create_merge_bin(build_dir, output_dir, chip, config, output_filename, flash_args=None):
     """Создает объединенный bin файл через esptool merge-bin."""
     print(f"\n{'='*60}")
     print(f" Объединение bin файлов через esptool")
@@ -211,25 +346,39 @@ def create_merge_bin(build_dir, output_dir, chip, config, output_filename):
     # bootloader_addr из конфига (например 0x1000 для ESP32)
     bootloader_addr = parse_hex_address(config.get("bootloader", "0x1000"))
     
-    # Формируем команду merge-bin: -o выходной_файл адрес файл ...
-    # Порядок: bootloader, firmware, partitions, littlefs
-    merge_files = [
-        "-o", output_file,
-        f"0x{bootloader_addr:08X}", "bootloader.bin",
-        f"0x{firmware_addr:08X}", "firmware.bin",
-        f"0x{partitions_addr:08X}", "partitions.bin",
-        f"0x{littlefs_addr:08X}", "littlefs.bin"
-    ]
+    # boot_app0 (значения otadata по умолчанию) кладём на его адрес, если файл
+    # есть в сборке — так объединённый образ соответствует ручной сборке (см. README)
+    boot_app0_addr = parse_hex_address(config.get("boot_app0", "0xe000"))
+    include_boot_app0 = os.path.exists(os.path.join(build_dir, "boot_app0.bin"))
     
-    cmd = [
-        sys.executable, "-m", "esptool",
+    # Формируем команду merge-bin: -o выходной_файл адрес файл ...
+    # Части сортируются по возрастанию адреса
+    parts = [
+        (bootloader_addr, "bootloader.bin"),
+        (partitions_addr, "partitions.bin"),
+        (boot_app0_addr, "boot_app0.bin"),
+        (firmware_addr, "firmware.bin"),
+        (littlefs_addr, "littlefs.bin"),
+    ]
+    if not include_boot_app0:
+        parts = [part for part in parts if part[1] != "boot_app0.bin"]
+    merge_files = ["-o", output_file]
+    part_pairs = sorted(parts)
+    for addr, name in part_pairs:
+        merge_files += [f"0x{addr:08X}", name]
+    
+    flash_args = flash_args or []
+    esptool_cmd, esptool_env = get_esptool_runtime()
+    # esptool v5+: команда merge-bin (дефис), более старые версии — merge_bin
+    merge_cmd = "merge-bin" if esptool_dash_style() else "merge_bin"
+    cmd = esptool_cmd + [
         "--chip", chip,
-        "merge-bin"
-    ] + merge_files
+        merge_cmd
+    ] + flash_args + merge_files
     
     # Формируем строку команды для лога
-    cmd_str = f"{sys.executable} -m esptool --chip {chip} merge-bin"
-    for item in merge_files:
+    cmd_str = f"{' '.join(esptool_cmd)} --chip {chip} {merge_cmd}"
+    for item in flash_args + merge_files:
         cmd_str += f" {item}"
     
     print(f"\n{'='*60}")
@@ -244,12 +393,35 @@ def create_merge_bin(build_dir, output_dir, chip, config, output_filename):
     try:
         os.chdir(build_dir)
         
-        result = subprocess.run(
-            cmd,
-            check=True,
-            capture_output=True,
-            text=True
-        )
+        try:
+            result = subprocess.run(
+                cmd,
+                check=True,
+                capture_output=True,
+                text=True,
+                env=esptool_env
+            )
+        except subprocess.CalledProcessError as first_err:
+            # esptool v5+ использует merge-bin, старые версии — merge_bin:
+            # при "invalid choice" повторяем с альтернативным написанием
+            other_cmd = "merge_bin" if merge_cmd == "merge-bin" else "merge-bin"
+            err_text = (first_err.stderr or "") + (first_err.stdout or "")
+            if f"invalid choice: '{merge_cmd}'" in err_text:
+                print(f" [WARN] esptool не знает команду '{merge_cmd}', повторяю с '{other_cmd}'")
+                merge_cmd = other_cmd
+                cmd = esptool_cmd + [
+                    "--chip", chip,
+                    merge_cmd
+                ] + flash_args + merge_files
+                result = subprocess.run(
+                    cmd,
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                    env=esptool_env
+                )
+            else:
+                raise
         
         if result.stdout:
             print(f"\n stdout:\n{result.stdout}")
@@ -329,7 +501,7 @@ def find_com_port():
     
     return None
 
-def flash_esp32(flash_file, chip, port=None, flash_speed=921600):
+def flash_esp32(flash_file, chip, port=None, flash_speed=921600, flash_args=None):
     """Прошивает ESP32 объединенным bin файлом."""
     print(f"\n{'='*60}")
     print(f" Прошивка ESP32")
@@ -352,18 +524,20 @@ def flash_esp32(flash_file, chip, port=None, flash_speed=921600):
     print(f" Порт: {port}")
     print(f" Скорость: {flash_speed}")
     
-    cmd = [
-        sys.executable, "-m", "esptool",
+    flash_args = flash_args or []
+    esptool_cmd, esptool_env = get_esptool_runtime()
+    write_cmd = "write-flash" if esptool_dash_style() else "write_flash"
+    cmd = esptool_cmd + [
         "--chip", chip,
         "--port", port,
         "--baud", str(flash_speed),
-        "write_flash", "0x0", flash_file
-    ]
+        write_cmd
+    ] + flash_args + ["0x0", flash_file]
     
     print(f"\n Команда: python {' '.join(cmd[1:])}")
     
     try:
-        result = subprocess.run(cmd, check=True, capture_output=True, text=True)
+        result = subprocess.run(cmd, check=True, capture_output=True, text=True, env=esptool_env)
         if result.stdout:
             print(f"\n stdout:\n{result.stdout}")
         if result.stderr:
@@ -451,6 +625,17 @@ def main():
     device_name = device_config["device_name"]
     chip_type = get_chip_type(device_name)
     
+    # ESP32-C6/C3: ROM загружает bootloader только с адреса 0x0 (в старых профилях
+    # для C6 мог остаться 0x1000 от классического ESP32)
+    if chip_type in ("esp32c6", "esp32c3") and parse_hex_address(device_config["bootloader"]) != 0x0:
+        print(f"\n [WARN] Для {chip_type} bootloader размещается только на 0x0: было {device_config['bootloader']}, ставлю 0x0")
+        device_config["bootloader"] = "0x0"
+    
+    # Параметры flash: для esp32c6 — dout (см. README, «Прошивка вручную»)
+    flash_args = get_flash_params(chip_type, device_name, device_config)
+    if flash_args:
+        print(f" Flash параметры: {' '.join(flash_args)}")
+    
     print(f" Устройство: {device_name}")
     print(f" Чип: {chip_type}")
     print(f" Адреса:")
@@ -518,11 +703,28 @@ def main():
         print(f"\nОШИБКА: Отсутствуют файлы: {', '.join(missing_files)}")
         sys.exit(1)
     
+    # Удаляем устаревший flash.bin из папки сборки: если он остался от прежних
+    # прошивок, там обычно лежит только firmware.bin (не merged-образ), в то
+    # время как README предписывает прошивать flash.bin на 0x0 как
+    # ОБЪЕДИНЁННЫЙ образ — легко прошибиться. После merge сюда же будет
+    # записан настоящий merged-образ.
+    stale_flash_bin = os.path.join(build_dir, "flash.bin")
+    if os.path.exists(stale_flash_bin):
+        os.remove(stale_flash_bin)
+        print(f"\n [INFO] Удалён устаревший flash.bin: {stale_flash_bin}")
+
     # Шаг 4: Создаем объединенный bin файл
-    if not create_merge_bin(build_dir, build_dir, chip_type, device_config, output_filename):
+    if not create_merge_bin(build_dir, build_dir, chip_type, device_config, output_filename, flash_args):
         print("ОШИБКА: Не удалось создать объединенный bin файл.")
         sys.exit(1)
     
+    # Merged-образ также кладём под именем flash.bin (в папку сборки —
+    # затем copy_result_files перенесёт его в iotm/<output_folder>).
+    # Так flash.bin всегда = настоящий объединённый образ по 0x0 (см. README).
+    merged_flash_bin = os.path.join(build_dir, "flash.bin")
+    shutil.copy2(os.path.join(build_dir, output_filename), merged_flash_bin)
+    print(f"\n [OK] {output_filename} -> flash.bin (merged)")
+
     # Шаг 5: Копируем все *.bin файлы в iotm/<output_folder>
     if not copy_result_files(build_dir, iotm_dir):
         print("ОШИБКА: Не удалось скопировать результаты.")
@@ -550,7 +752,7 @@ def main():
         # Запрос на прошивку
         response = input("\n Прошить ESP32 объединенным файлом? (y/n): ").strip().lower()
         if response == 'y' or response == 'yes':
-            used_port = flash_esp32(merged_file, chip_type)
+            used_port = flash_esp32(merged_file, chip_type, flash_args=flash_args)
             if used_port:
                 # После прошивки запускаем монитор
                 monitor_response = input("\n Запустить монитор порта? (y/n): ").strip().lower()
