@@ -1,7 +1,54 @@
 #include "MqttClient.h"
 #include "classes/IoTDiscovery.h"
 
+#ifdef ESP32
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
+
+static SemaphoreHandle_t mqttMutex = nullptr;
+
+class MqttLockGuard {
+public:
+    MqttLockGuard() : locked(mqttMutex != nullptr &&
+                             xSemaphoreTakeRecursive(mqttMutex, portMAX_DELAY) == pdTRUE) {}
+
+    ~MqttLockGuard() {
+        if (locked) {
+            xSemaphoreGiveRecursive(mqttMutex);
+        }
+    }
+
+    explicit operator bool() const {
+        return locked;
+    }
+
+private:
+    bool locked;
+};
+#else
+class MqttLockGuard {
+public:
+    explicit operator bool() const {
+        return true;
+    }
+};
+#endif
+
 void mqttInit() {
+#ifdef ESP32
+    if (mqttMutex == nullptr) {
+        mqttMutex = xSemaphoreCreateRecursiveMutex();
+        if (mqttMutex == nullptr) {
+            SerialPrint("E", F("MQTT"), F("failed to create MQTT mutex"));
+            return;
+        }
+    }
+#endif
+    MqttLockGuard lock;
+    if (!lock) {
+        SerialPrint("E", F("MQTT"), F("MQTT mutex is not initialized"));
+        return;
+    }
     mqtt.setBufferSize(1024); // Увеличиваем буфер до 1024 байт
     mqtt.setKeepAlive(60);    // вместо дефолтных 15 с
     mqtt.setSocketTimeout(10);
@@ -35,7 +82,11 @@ void mqttInit() {
 }
 
 void mqttLoop() {
-    if (!isNetworkActive() || !mqtt.connected()) {
+    if (!isNetworkActive()) {
+        return;
+    }
+    MqttLockGuard lock;
+    if (!lock || !mqtt.connected()) {
         return;
     }
     mqtt.loop();
@@ -43,12 +94,7 @@ void mqttLoop() {
 
 boolean publishRetain(const String &topic, const String &data)
 {
-    if (mqtt.beginPublish(topic.c_str(), data.length(), true))
-    {
-        mqtt.print(data);
-        return mqtt.endPublish();
-    }
-    return false;
+    return publish(topic, data, true);
 }
 
 boolean mqttConnect() {
@@ -68,6 +114,11 @@ boolean mqttConnect() {
 
     // setLedStatus(LED_FAST);
 
+    MqttLockGuard lock;
+    if (!lock) {
+        SerialPrint("E", F("MQTT"), F("MQTT mutex is not initialized"));
+        return res;
+    }
     mqtt.setServer(mqttServer.c_str(), mqttPort);
 
     if (!mqtt.connected()) {
@@ -121,6 +172,11 @@ boolean mqttConnect() {
 
 void mqttDisconnect() {
     SerialPrint("i", F("MQTT"), F("disconnected"));
+    MqttLockGuard lock;
+    if (!lock) {
+        SerialPrint("E", F("MQTT"), F("MQTT mutex is not initialized"));
+        return;
+    }
     mqtt.disconnect();
 }
 
@@ -130,6 +186,10 @@ void mqttReconnect() {
 }
 
 bool mqttIsConnect(){
+    MqttLockGuard lock;
+    if (!lock) {
+        return false;
+    }
     return mqtt.connected();
 }
 
@@ -146,6 +206,11 @@ void getMqttData() {
 }
 
 void mqttSubscribe() {
+    MqttLockGuard lock;
+    if (!lock) {
+        SerialPrint("E", F("MQTT"), F("MQTT mutex is not initialized"));
+        return;
+    }
     SerialPrint("i", F("MQTT"), F("subscribed"));
     SerialPrint("i", F("MQTT"), mqttRootDevice);
     mqtt.subscribe(mqttPrefix.c_str());
@@ -189,6 +254,11 @@ void mqttSubscribe() {
 
 void mqttSubscribeExternal(String topic, bool usePrefix) {
 
+    MqttLockGuard lock;
+    if (!lock) {
+        SerialPrint("E", F("MQTT"), F("MQTT mutex is not initialized"));
+        return;
+    }
     // SerialPrint("i", F("MQTT"), mqttRootDevice);
     String _sb_topic = topic;
     if (usePrefix)
@@ -285,12 +355,13 @@ void mqttCallback(char* topic, uint8_t* payload, size_t length) {
     }
 }
 
-boolean publish(const String& topic, const String& data) {
-    if (mqtt.beginPublish(topic.c_str(), data.length(), false)) {
-        mqtt.print(data);
-        return mqtt.endPublish();
+boolean publish(const String& topic, const String& data, bool retain) {
+    MqttLockGuard lock;
+    if (!lock) {
+        SerialPrint("E", F("MQTT"), F("MQTT mutex is not initialized"));
+        return false;
     }
-    return false;
+    return mqtt.publish(topic.c_str(), data.c_str(), retain);
 }
 
 boolean publishData(const String& topic, const String& data) {
@@ -319,17 +390,17 @@ boolean publishStatusMqtt(const String& topic, const String& data) {
     String path = mqttRootDevice + "/" + topic + "/status";
     String json = "{}";
     jsonWriteStr(json, "status", data);
-    return mqtt.publish(path.c_str(), json.c_str(), false);
+    return publish(path, json);
 }
 
 boolean publishJsonMqtt(const String& topic, const String& json) {
     String path = mqttRootDevice + "/" + topic + "/status";
-    return mqtt.publish(path.c_str(), json.c_str(), false);
+    return publish(path, json);
 }
 
 boolean publishEvent(const String& topic, const String& data) {
     String path = mqttRootDevice + "/" + topic + "/event";
-    return mqtt.publish(path.c_str(), data.c_str(), false);
+    return publish(path, data);
 }
 
 void publishWidgets() {

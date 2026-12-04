@@ -10,8 +10,6 @@
 #define EARTH_RADIUS_KM 6371.0 // Радиус Земли в километрах
 
 #include "NTP.h"
-#include <PubSubClient.h> // чтобы знать тип
-extern PubSubClient mqtt; // объявляем глобальный объект
 
 class Presence : public IoTItem
 {
@@ -76,7 +74,6 @@ public:
         dataFromNode = false;
         if (mqttIsConnect())
         {
-            mqtt.setBufferSize(512); 
             sendOk = true;
             mqttSubscribeExternal(_topic);
         }
@@ -487,7 +484,6 @@ public:
         setNewWidgetAttributes();
         if (mqttIsConnect() && !sendOk)
         {
-            mqtt.setBufferSize(512); // ← ДО подписи
             sendOk = true;
             mqttSubscribeExternal(_topic);
         }

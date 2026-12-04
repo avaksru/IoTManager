@@ -1,6 +1,6 @@
 {
-    "name": "IOTM-ESP32-4MB",
-    "apssid": "IOTM-ESP32-4MB",
+    "name": "ESP32C6_8MB",
+    "apssid": "SmartKot",
     "appass": "",
     "routerssid": "Mikro",
     "routerpass": "4455667788",
@@ -11,7 +11,7 @@
     "webpass": "admin",
     "mqttServer": "",
     "mqttPort": 1883,
-    "mqttPrefix": "/demo",
+    "mqttPrefix": "/boiler",
     "mqttUser": "",
     "mqttPass": "",
     "serverip": "http://live-control.com",

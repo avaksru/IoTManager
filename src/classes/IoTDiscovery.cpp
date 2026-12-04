@@ -20,12 +20,7 @@ void IoTDiscovery::mqttSubscribeDiscovery(){}
 
 boolean IoTDiscovery::publishRetain(const String &topic, const String &data)
 {
-    if (mqtt.beginPublish(topic.c_str(), data.length(), true))
-    {
-        mqtt.print(data);
-        return mqtt.endPublish();
-    }
-    return false;
+    return ::publish(topic, data, true);
 }
 
 IoTDiscovery::~IoTDiscovery() {}

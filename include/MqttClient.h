@@ -17,7 +17,7 @@ void mqttLoop();
 void mqttSubscribe();
 bool mqttIsConnect();
 
-boolean publish(const String& topic, const String& data);
+boolean publish(const String& topic, const String& data, bool retain = false);
 boolean publishData(const String& topic, const String& data);
 boolean publishChartMqtt(const String& topic, const String& data);
 boolean publishJsonMqtt(const String& topic, const String& json);

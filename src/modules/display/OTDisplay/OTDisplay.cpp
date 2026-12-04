@@ -1,4 +1,5 @@
 #include "Global.h"
+#include "MqttClient.h"
 #include "classes/IoTItem.h"
 #include <esp32_smartdisplay.h>
 #include "lvgl.h"
@@ -1534,14 +1535,14 @@ public:
             {
                 if (_controllerID && _controllerID != "")
                 {
-                    mqtt.subscribe((_prefix + "/" + _controllerID + "/state").c_str());
-                    mqtt.subscribe((_prefix + "/" + _controllerID + "/+/status").c_str());
+                    mqttSubscribeExternal(_prefix + "/" + _controllerID + "/state");
+                    mqttSubscribeExternal(_prefix + "/" + _controllerID + "/+/status");
                     SerialPrint("i", "OTDisplay subscribe: ", _prefix + "/" + _controllerID);
                 }
                 else
                 {
-                    mqtt.subscribe((_prefix + "/+/state").c_str());
-                    mqtt.subscribe((_prefix + "/+/+/status").c_str());
+                    mqttSubscribeExternal(_prefix + "/+/state");
+                    mqttSubscribeExternal(_prefix + "/+/+/status");
                     SerialPrint("i", "OTDisplay subscribe: ", _prefix);
                 }
                 // Обновляем статусы
@@ -1549,16 +1550,16 @@ public:
             }
             if (values.firmware == "SmartTherm")
             {
-                mqtt.subscribe(("aha/" + _prefix + "/#").c_str());
+                mqttSubscribeExternal("aha/" + _prefix + "/#");
                 SerialPrint("i", "OTDisplay subscribe: ", "aha/" + _prefix + "/#");
             }
             if (values.firmware == "OTGateway")
             {
                 // mqtt.subscribe((_prefix + "/#").c_str());
-                mqtt.subscribe((_prefix + "/status").c_str());
-                mqtt.subscribe((_prefix + "/state").c_str());
-                mqtt.subscribe((_prefix + "/settings").c_str());
-                mqtt.subscribe((_prefix + "/sensors/#").c_str());
+                mqttSubscribeExternal(_prefix + "/status");
+                mqttSubscribeExternal(_prefix + "/state");
+                mqttSubscribeExternal(_prefix + "/settings");
+                mqttSubscribeExternal(_prefix + "/sensors/#");
 
                 SerialPrint("i", "OTDisplay subscribe: ", _prefix);
             }
@@ -1566,9 +1567,9 @@ public:
             if (values.firmware == "HOMEd")
             {
 
-                mqtt.subscribe((_prefix + "/device/zigbee/" + _controllerID).c_str());
-                mqtt.subscribe((_prefix + "/fd/zigbee/" + _controllerID).c_str());
-                mqtt.subscribe((_prefix + "/fd/zigbee/" + _controllerID + "/#").c_str());
+                mqttSubscribeExternal(_prefix + "/device/zigbee/" + _controllerID);
+                mqttSubscribeExternal(_prefix + "/fd/zigbee/" + _controllerID);
+                mqttSubscribeExternal(_prefix + "/fd/zigbee/" + _controllerID + "/#");
                 SerialPrint("i", "OTDisplay subscribe: ", _prefix + "/fd/zigbee/" + _controllerID);
 
                 // Прячем модуляцию
@@ -1577,7 +1578,7 @@ public:
             if (values.firmware == "zigbee2mqtt")
             {
 
-                mqtt.subscribe((_prefix + "/" + _controllerID).c_str());
+                mqttSubscribeExternal(_prefix + "/" + _controllerID);
                 SerialPrint("i", "OTDisplay subscribe: ", _prefix + "/" + _controllerID);
 
                 // Прячем модуляцию

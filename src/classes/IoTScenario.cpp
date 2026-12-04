@@ -649,7 +649,7 @@ class SysCallExprAST : public ExprAST {
                 if (_count == 2) {
                     String tmpStr = String(argsBuffer[1].valS.c_str());
                     if (argsBuffer[1].isDecimal) tmpStr = String(argsBuffer[1].valD);
-                    ret.valD = mqtt.publish(argsBuffer[0].valS.c_str(), tmpStr.c_str(), false);
+                    ret.valD = publish(String(argsBuffer[0].valS.c_str()), tmpStr);
                 }
                 break;
             case 3864144131U: // getUptime
