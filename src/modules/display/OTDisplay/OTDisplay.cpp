@@ -446,7 +446,10 @@ public:
         }
         if (values.firmware == "OTGateway")
         {
-            //    publish(values.boilerTopic + "/settings/set", "{\"heating\": {\"enabled\": false}}");
+            if (panelSettings.pid || panelSettings.equitherm)
+            {
+                publish(values.boilerTopic + "/settings/heating/target/set", String(roomTemperature));
+            }
         }
         if (values.firmware == "SmartTherm")
         {
@@ -1021,7 +1024,7 @@ public:
                 // payloadStr.replace(",", ".");
                 // SerialPrint("i", "OTDisplay", " topic: " + topic + " msg: " + payloadStr);
 
-                // статус офлайн
+                // статус офлайн/онлайн — Baxi/status: online / offline
                 if (topic.indexOf(F("/status")) != -1)
                 {
                     if (payloadStr == "offline")
@@ -1029,105 +1032,177 @@ public:
                         values.isBoilerMQTTconnected = 0;
                         lv_label_set_text(objects.text_top_center, ("Ожидаем подключение котла (" + jsonReadStr(settingsFlashJson, F("ip")) + ")").c_str());
                         lv_obj_clear_flag(objects.text_top_center, LV_OBJ_FLAG_HIDDEN);
-                        // lv_obj_add_flag(objects.boiler_status_image, LV_OBJ_FLAG_HIDDEN);
                     }
-                }
-
-                // температура DHW
-                if (topic.indexOf(F("/sensors/dhw_temp")) != -1)
-                {
-                    values.dhw_temp = atof(jsonReadStr(payloadStr, "value").c_str());
-                }
-                // температура CH
-                if (topic.indexOf(F("/sensors/heating_temp")) != -1)
-                {
-                    values.ch_temp = atof(jsonReadStr(payloadStr, "value").c_str());
-                }
-
-                // целевая CH
-                if (topic.indexOf(F("/sensors/heating_setpoint_temp")) != -1)
-                {
-                    panelSettings.ch_setpoint_temp = atof(jsonReadStr(payloadStr, "value").c_str());
-                }
-
-                // комнатная температура
-                if (topic.indexOf(F("/sensors/indoor_temp")) != -1 && !values.disp_indoor)
-                {
-                    values.room_temp = atof(jsonReadStr(payloadStr, "value").c_str());
-                }
-                // мдуляция
-                if (topic.indexOf(F("/sensors/modulation_level")) != -1)
-                {
-                    values.flame_curent = atof(jsonReadStr(payloadStr, "value").c_str());
-                }
-
-                // получены статусы
-                if (topic.indexOf(F("/state")) != -1)
-                {
-                    // убираем надпись "ожидание котла"
-                    if (values.isBoilerMQTTconnected == 0)
+                    else if (payloadStr == "online")
                     {
+                        values.isBoilerMQTTconnected = 1;
+                        oflineTimer = millis();
                         lv_label_set_text(objects.text_top_center, "");
                         lv_label_set_text(objects.text_top_right, getTimeLocal_hhmm().c_str());
                         lv_obj_clear_flag(objects.text_top_right, LV_OBJ_FLAG_HIDDEN);
                     }
-                    values.isBoilerMQTTconnected = 1;
-                    oflineTimer = millis();
-                    String slave = jsonReadStr(payloadStr, "slave");
-                    // DHW активен
-                    String dhw = jsonReadStr(slave, "dhw");
-                    panelSettings.dhw_active = jsonReadBool(dhw, "active");
-                    // CH активен
-                    String heating = jsonReadStr(slave, "heating");
-                    panelSettings.ch_active = jsonReadBool(heating, "active");
-                    // OT conect
-                    values.boiler = jsonReadBool(slave, "connected");
-                    // ошибка котла
-                    String fault = jsonReadStr(slave, "fault");
-                    panelSettings.FaultStatus = jsonReadBool(fault, "active");
-                    // slave.fault.code
-                    values.FaultText = jsonReadStr(fault, "code");
-                    // flameState
-                    panelSettings.flame = jsonReadBool(slave, "flame");
                 }
 
-                // получены настройки
-                if (topic.indexOf(F("/settings")) != -1)
+                // температура DHW
+                if (topic.indexOf(F("/sensors/dhw_temp/value")) != -1)
                 {
+                    values.dhw_temp = (int)payloadStr.toFloat();
+                }
+                // температура CH
+                if (topic.indexOf(F("/sensors/heating_temp/value")) != -1)
+                {
+                    values.ch_temp = (int)payloadStr.toFloat();
+                }
 
-                    String pid = jsonReadStr(payloadStr, "pid");
-                    // PID разрешен
-                    panelSettings.pid = jsonReadBool(pid, "enabled");
+                // целевая CH
+                if (topic.indexOf(F("/sensors/heating_setpoint_temp/value")) != -1)
+                {
+                    panelSettings.ch_setpoint_temp = (int)payloadStr.toFloat();
+                }
 
-                    String equitherm = jsonReadStr(payloadStr, "equitherm");
-                    // Эквитермия разрешена
-                    panelSettings.equitherm = jsonReadBool(equitherm, "enabled");
+                // комнатная температура
+                if (topic.indexOf(F("/sensors/indoor_temp/value")) != -1 && !values.disp_indoor)
+                {
+                    values.room_temp = payloadStr.toFloat();
+                }
+                // модуляция
+                if (topic.indexOf(F("/sensors/modulation_level/value")) != -1)
+                {
+                    values.flame_curent = (int)payloadStr.toFloat();
+                }
 
-                    //    SerialPrint("i", "OTDisplay", " topic: " + topic + " msg: " + payloadStr);
-                    String heating = jsonReadStr(payloadStr, "heating");
-                    // CH разрешен
-                    panelSettings.ch_enabled = jsonReadBool(heating, "enabled");
-
-                    // целевая температура CH или PID
+                // получены статусы — плоские топики state/…
+                if (topic.indexOf(F("/state/master/heating/enabled")) != -1)
+                {
+                    panelSettings.ch_enabled = (payloadStr == "true");
+                    values.isBoilerMQTTconnected = 1;
+                    oflineTimer = millis();
+                }
+                if (topic.indexOf(F("/state/master/heating/target_temp")) != -1)
+                {
+                    float t = payloadStr.toFloat();
                     if (panelSettings.pid || panelSettings.equitherm)
                     {
-                        panelSettings.room_setpoint_temp = atof(jsonReadStr(heating, "target").c_str());
-                        // Преобразуем значение для термостата
-                        float x_min = 17, x_max = 27; // Входной диапазон
-                        float y_min = 0, y_max = 100; // Выходной диапазон
+                        panelSettings.room_setpoint_temp = t;
+                        float x_min = 17, x_max = 27;
+                        float y_min = 0, y_max = 100;
                         panelSettings.room_setpoint = map_value(panelSettings.room_setpoint_temp, x_min, x_max, y_min, y_max);
-                        //   lv_arc_set_value(objects.arc, panelSettings.room_setpoint);
                     }
                     else
                     {
-                        panelSettings.ch_setpoint_temp = jsonReadInt(heating, "target");
+                        panelSettings.ch_setpoint_temp = (int)t;
                     }
+                    values.isBoilerMQTTconnected = 1;
+                    oflineTimer = millis();
+                }
+                if (topic.indexOf(F("/state/master/heating/setpoint_temp")) != -1)
+                {
+                    panelSettings.ch_setpoint_temp = (int)payloadStr.toFloat();
+                    values.isBoilerMQTTconnected = 1;
+                    oflineTimer = millis();
+                }
+                if (topic.indexOf(F("/state/master/heating/current_temp")) != -1)
+                {
+                    values.ch_temp = (int)payloadStr.toFloat();
+                    oflineTimer = millis();
+                    values.isBoilerMQTTconnected = 1;
+                }
+                if (topic.indexOf(F("/state/master/dhw/enabled")) != -1)
+                {
+                    panelSettings.dhw_enabled = (payloadStr == "true");
+                    values.isBoilerMQTTconnected = 1;
+                    oflineTimer = millis();
+                }
+                if (topic.indexOf(F("/state/master/dhw/target_temp")) != -1)
+                {
+                    panelSettings.dhw_setpoint_temp = (int)payloadStr.toFloat();
+                    values.isBoilerMQTTconnected = 1;
+                    oflineTimer = millis();
+                }
+                if (topic.indexOf(F("/state/master/dhw/current_temp")) != -1)
+                {
+                    values.dhw_temp = (int)payloadStr.toFloat();
+                    oflineTimer = millis();
+                    values.isBoilerMQTTconnected = 1;
+                }
+                if (topic.indexOf(F("/state/slave/connected")) != -1)
+                {
+                    values.boiler = (payloadStr == "true");
+                    values.isBoilerMQTTconnected = 1;
+                    oflineTimer = millis();
+                    lv_label_set_text(objects.text_top_center, "");
+                    lv_label_set_text(objects.text_top_right, getTimeLocal_hhmm().c_str());
+                    lv_obj_clear_flag(objects.text_top_right, LV_OBJ_FLAG_HIDDEN);
+                }
+                if (topic.indexOf(F("/state/slave/flame")) != -1)
+                {
+                    panelSettings.flame = (payloadStr == "true");
+                    oflineTimer = millis();
+                }
+                if (topic.indexOf(F("/state/slave/heating/active")) != -1)
+                {
+                    panelSettings.ch_active = (payloadStr == "true");
+                }
+                if (topic.indexOf(F("/state/slave/dhw/active")) != -1)
+                {
+                    panelSettings.dhw_active = (payloadStr == "true");
+                }
+                if (topic.indexOf(F("/state/slave/fault/active")) != -1)
+                {
+                    panelSettings.FaultStatus = (payloadStr == "true");
+                }
+                if (topic.indexOf(F("/state/slave/fault/code")) != -1)
+                {
+                    values.FaultText = payloadStr;
+                }
 
-                    String dhw = jsonReadStr(payloadStr, "dhw");
-                    // ГВС разрешен
-                    panelSettings.dhw_enabled = jsonReadBool(dhw, "enabled");
-                    // целевая температура ГВС
-                    panelSettings.dhw_setpoint_temp = jsonReadInt(dhw, "target");
+                // получены настройки — плоские топики settings/…
+                if (topic.indexOf(F("/settings/pid/enabled")) != -1)
+                {
+                    panelSettings.pid = (payloadStr == "true");
+                    values.isBoilerMQTTconnected = 1;
+                    oflineTimer = millis();
+                }
+                if (topic.indexOf(F("/settings/equitherm/enabled")) != -1)
+                {
+                    panelSettings.equitherm = (payloadStr == "true");
+                    values.isBoilerMQTTconnected = 1;
+                    oflineTimer = millis();
+                }
+                if (topic.indexOf(F("/settings/heating/enabled")) != -1)
+                {
+                    panelSettings.ch_enabled = (payloadStr == "true");
+                    values.isBoilerMQTTconnected = 1;
+                    oflineTimer = millis();
+                }
+                if (topic.indexOf(F("/settings/heating/target")) != -1)
+                {
+                    float t = payloadStr.toFloat();
+                    if (panelSettings.pid || panelSettings.equitherm)
+                    {
+                        panelSettings.room_setpoint_temp = t;
+                        float x_min = 17, x_max = 27;
+                        float y_min = 0, y_max = 100;
+                        panelSettings.room_setpoint = map_value(panelSettings.room_setpoint_temp, x_min, x_max, y_min, y_max);
+                    }
+                    else
+                    {
+                        panelSettings.ch_setpoint_temp = (int)t;
+                    }
+                    values.isBoilerMQTTconnected = 1;
+                    oflineTimer = millis();
+                }
+                if (topic.indexOf(F("/settings/dhw/enabled")) != -1)
+                {
+                    panelSettings.dhw_enabled = (payloadStr == "true");
+                    values.isBoilerMQTTconnected = 1;
+                    oflineTimer = millis();
+                }
+                if (topic.indexOf(F("/settings/dhw/target")) != -1)
+                {
+                    panelSettings.dhw_setpoint_temp = (int)payloadStr.toFloat();
+                    values.isBoilerMQTTconnected = 1;
+                    oflineTimer = millis();
                 }
             }
         }
@@ -1557,8 +1632,8 @@ public:
             {
                 // mqtt.subscribe((_prefix + "/#").c_str());
                 mqttSubscribeExternal(_prefix + "/status");
-                mqttSubscribeExternal(_prefix + "/state");
-                mqttSubscribeExternal(_prefix + "/settings");
+                mqttSubscribeExternal(_prefix + "/state/#");
+                mqttSubscribeExternal(_prefix + "/settings/#");
                 mqttSubscribeExternal(_prefix + "/sensors/#");
 
                 SerialPrint("i", "OTDisplay subscribe: ", _prefix);

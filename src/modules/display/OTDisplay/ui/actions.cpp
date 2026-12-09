@@ -94,14 +94,14 @@ void action_btn_auto_press(lv_event_t *e)
         {
             //    String payload = "{\"pid\": {\"enabled\": " + String(panelSettings.room_thermostat ? "true" : "false") + " }}";
             //    publish(values.boilerTopic + "/settings/set", payload);
-            // вмето PID выключаем контур отопления
+            // вмето PID управляем контуром отопления
             if (panelSettings.room_thermostat)
             {
-                publish(values.boilerTopic + "/settings/set", "{\"heating\": {\"enabled\": true}}");
+                publish(values.boilerTopic + "/settings/heating/enabled/set", "true");
             }
             else
             {
-                publish(values.boilerTopic + "/settings/set", "{\"heating\": {\"enabled\": false}}");
+                publish(values.boilerTopic + "/settings/heating/enabled/set", "false");
             }
         }
         if (values.firmware == "SmartTherm")
@@ -147,11 +147,7 @@ void action_btn_auto_press(lv_event_t *e)
             {
                 publish(values.boilerTopic + "BoilerEnable/control", String(int(panelSettings.ch_enabled)));
             }
-            if (values.firmware == "OTGateway")
-            {
-                // Для OTGateway сразу отключаем контур отопления
-                //    publish(values.boilerTopic + "/settings/set", "{\"heating\": {\"enabled\": false}}");
-            }
+            // OTGateway: отопление управляется через кнопку AUTO (см. обработчик btn_auto выше)
             if (values.firmware == "SmartTherm")
             {
                 publish(values.boilerTopic + "Boiler/mode_cmd_t", "off");
@@ -218,7 +214,7 @@ void action_main_plus_clic(lv_event_t *e)
             {
                 if (!panelSettings.pid && !panelSettings.equitherm)
                 {
-                    publish(values.boilerTopic + "/settings/set", "{\"heating\": {\"target\":  " + String(panelSettings.ch_setpoint_temp) + " }}");
+                    publish(values.boilerTopic + "/settings/heating/target/set", String(panelSettings.ch_setpoint_temp));
                 }
             }
             if (values.firmware == "SmartTherm")
@@ -248,7 +244,7 @@ void action_main_plus_clic(lv_event_t *e)
             }
             if (values.firmware == "OTGateway")
             {
-                publish(values.boilerTopic + "/settings/set", "{\"dhw\": {\"target\":  " + String(int(panelSettings.dhw_setpoint_temp)) + " }}");
+                publish(values.boilerTopic + "/settings/dhw/target/set", String(int(panelSettings.dhw_setpoint_temp)));
             }
             if (values.firmware == "SmartTherm")
             {
@@ -285,7 +281,7 @@ void action_main_plus_clic(lv_event_t *e)
             {
                 if (panelSettings.pid || panelSettings.equitherm)
                 {
-                    publish(values.boilerTopic + "/settings/set", "{\"heating\": {\"target\":  " + String(panelSettings.room_setpoint_temp) + " }}");
+                    publish(values.boilerTopic + "/settings/heating/target/set", String(panelSettings.room_setpoint_temp));
                 }
             }
             if (values.firmware == "SmartTherm")
@@ -332,7 +328,7 @@ void action_main_minus_clic(lv_event_t *e)
             {
                 if (!panelSettings.pid && !panelSettings.equitherm)
                 {
-                    publish(values.boilerTopic + "/settings/set", "{\"heating\": {\"target\":  " + String(panelSettings.ch_setpoint_temp) + " }}");
+                    publish(values.boilerTopic + "/settings/heating/target/set", String(panelSettings.ch_setpoint_temp));
                 }
             }
             if (values.firmware == "SmartTherm")
@@ -362,7 +358,7 @@ void action_main_minus_clic(lv_event_t *e)
             }
             if (values.firmware == "OTGateway")
             {
-                publish(values.boilerTopic + "/settings/set", "{\"dhw\": {\"target\":  " + String(int(panelSettings.dhw_setpoint_temp)) + " }}");
+                publish(values.boilerTopic + "/settings/dhw/target/set", String(int(panelSettings.dhw_setpoint_temp)));
             }
             if (values.firmware == "SmartTherm")
             {
@@ -399,7 +395,7 @@ void action_main_minus_clic(lv_event_t *e)
             {
                 if (panelSettings.pid || panelSettings.equitherm)
                 {
-                    publish(values.boilerTopic + "/settings/set", "{\"heating\": {\"target\":  " + String(panelSettings.room_setpoint_temp) + " }}");
+                    publish(values.boilerTopic + "/settings/heating/target/set", String(panelSettings.room_setpoint_temp));
                 }
             }
             if (values.firmware == "SmartTherm")
@@ -655,7 +651,7 @@ void action_btn_ch_dhw_on(lv_event_t *e)
         }
         if (values.firmware == "OTGateway")
         {
-            publish(values.boilerTopic + "/settings/set", "{\"heating\": {\"enabled\": true}}");
+            publish(values.boilerTopic + "/settings/heating/enabled/set", "true");
         }
         if (values.firmware == "SmartTherm")
         {
@@ -680,7 +676,7 @@ void action_btn_ch_dhw_on(lv_event_t *e)
         }
         if (values.firmware == "OTGateway")
         {
-            publish(values.boilerTopic + "/settings/set", "{\"dhw\": {\"enabled\": true}}");
+            publish(values.boilerTopic + "/settings/dhw/enabled/set", "true");
         }
         if (values.firmware == "SmartTherm")
         {
@@ -710,7 +706,7 @@ void action_btn_ch_dhw_off(lv_event_t *e)
         }
         if (values.firmware == "OTGateway")
         {
-            publish(values.boilerTopic + "/settings/set", "{\"heating\": {\"enabled\": false}}");
+            publish(values.boilerTopic + "/settings/heating/enabled/set", "false");
         }
         if (values.firmware == "SmartTherm")
         {
@@ -735,7 +731,7 @@ void action_btn_ch_dhw_off(lv_event_t *e)
         }
         if (values.firmware == "OTGateway")
         {
-            publish(values.boilerTopic + "/settings/set", "{\"dhw\": {\"enabled\": false}}");
+            publish(values.boilerTopic + "/settings/dhw/enabled/set", "false");
         }
         if (values.firmware == "SmartTherm")
         {
@@ -765,7 +761,7 @@ void action_arc_value_released(lv_event_t *e)
         {
             if (!panelSettings.pid && !panelSettings.equitherm)
             {
-                publish(values.boilerTopic + "/settings/set", "{\"heating\": {\"target\":  " + String(panelSettings.ch_setpoint_temp) + " }}");
+                publish(values.boilerTopic + "/settings/heating/target/set", String(panelSettings.ch_setpoint_temp));
             }
         }
         if (values.firmware == "SmartTherm")
@@ -789,7 +785,7 @@ void action_arc_value_released(lv_event_t *e)
         }
         if (values.firmware == "OTGateway")
         {
-            publish(values.boilerTopic + "/settings/set", "{\"dhw\": {\"target\":  " + String(int(panelSettings.dhw_setpoint_temp)) + " }}");
+            publish(values.boilerTopic + "/settings/dhw/target/set", String(int(panelSettings.dhw_setpoint_temp)));
         }
         if (values.firmware == "SmartTherm")
         {
@@ -814,7 +810,7 @@ void action_arc_value_released(lv_event_t *e)
         {
             if (panelSettings.pid || panelSettings.equitherm)
             {
-                publish(values.boilerTopic + "/settings/set", "{\"heating\": {\"target\":  " + String(panelSettings.room_setpoint_temp) + " }}");
+                publish(values.boilerTopic + "/settings/heating/target/set", String(panelSettings.room_setpoint_temp));
             }
         }
         if (values.firmware == "SmartTherm")
