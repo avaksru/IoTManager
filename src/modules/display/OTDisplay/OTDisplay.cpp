@@ -15,6 +15,16 @@ struct Values values;
 struct Settings panelSettings;
 bool is_initialized = false;
 unsigned long now;
+
+// Глобальный флаг отладки тачпада. Используется драйвером GT911.
+// Определён в src/TouchDebug.cpp, здесь только объявление.
+extern "C" bool otdisplay_touch_debug;
+
+// Калибровка тачпада для 480x480 панелей, в которых GT911 отдает
+// разрешение, отличное от разрешения дисплея (например, 1085x600).
+// Заполняется в конструкторе OTDisplay.
+extern "C" touch_calibration_data_t touch_calibration_data;
+
 class OTDisplay : public IoTItem
 {
 private:
@@ -36,6 +46,36 @@ private:
     int dispMode = 0;
     int log = 1;
 
+    // Координаты после масштабирования GT911-драйвером.
+    int _touchXMin = 0;
+    int _touchXMax = 480;
+    int _touchYMin = 0;
+    int _touchYMax = 480;
+    bool _touchCalEnabled = false;
+    bool _touchDebug = false;
+
+    // The GT911 callback spans only about half the display width on this panel.
+    // Calibration bounds are measured in the callback's coordinate space.
+    void applyTouchCalibration(int xMin, int xMax, int yMin, int yMax)
+    {
+        const int screenWidth = 480;
+        const int screenHeight = 480;
+
+        const lv_point_t screen[3] = {
+            {0, 0},
+            {screenWidth, 0},
+            {screenWidth, screenHeight}};
+
+        const lv_point_t touch[3] = {
+            {(lv_coord_t)xMin, (lv_coord_t)yMin},
+            {(lv_coord_t)xMax, (lv_coord_t)yMin},
+            {(lv_coord_t)xMax, (lv_coord_t)yMax}};
+
+        touch_calibration_data = smartdisplay_compute_touch_calibration(screen, touch);
+        log_i("Touch calibration applied: driver coordinates X[%d..%d], Y[%d..%d] -> 480x480",
+              xMin, xMax, yMin, yMax);
+    }
+
 public:
     //=======================================================================================================
     // setup()
@@ -52,6 +92,39 @@ public:
         jsonRead(parameters, F("relay2"), _relay2);
         jsonRead(parameters, F("relay3"), _relay3);
         jsonRead(parameters, F("log"), log);
+
+        // Параметры калибровки тачпада (опционально).
+        int touchCalInt = _touchCalEnabled;
+        jsonRead(parameters, F("touchCal"), touchCalInt, false);
+        _touchCalEnabled = touchCalInt != 0;
+
+        int touchDebugInt = _touchDebug;
+        jsonRead(parameters, F("touchDebug"), touchDebugInt, false);
+        _touchDebug = touchDebugInt != 0;
+        otdisplay_touch_debug = _touchDebug;
+
+        if (_touchCalEnabled)
+        {
+            jsonRead(parameters, F("touchXMin"), _touchXMin, false);
+            jsonRead(parameters, F("touchXMax"), _touchXMax, false);
+            jsonRead(parameters, F("touchYMin"), _touchYMin, false);
+            jsonRead(parameters, F("touchYMax"), _touchYMax, false);
+
+            if (_touchXMin < 0 || _touchXMax > 480 || _touchXMax <= _touchXMin ||
+                _touchYMin < 0 || _touchYMax > 480 || _touchYMax <= _touchYMin)
+            {
+                log_w("Invalid touch calibration bounds; using measured panel bounds X[2..210], Y[17..381]");
+                _touchXMin = 2;
+                _touchXMax = 210;
+                _touchYMin = 17;
+                _touchYMax = 381;
+            }
+        }
+
+        log_i("Touch config: touchCal=%s, touchDebug=%s, X[%d..%d], Y[%d..%d]",
+              _touchCalEnabled ? "true" : "false",
+              _touchDebug ? "true" : "false",
+              _touchXMin, _touchXMax, _touchYMin, _touchYMax);
 
         values.isBoilerMQTTconnected = 0;
 
@@ -80,13 +153,25 @@ public:
             // lv_disp_set_brightness(disp, values.brightness);
 
             if (_rotation == 90)
-                lv_disp_set_rotation(disp, LV_DISP_ROTATION_90);
+                lv_disp_set_rotation(disp, LV_DISPLAY_ROTATION_90);
             if (_rotation == 180)
-                lv_disp_set_rotation(disp, LV_DISP_ROTATION_180);
+                lv_disp_set_rotation(disp, LV_DISPLAY_ROTATION_180);
             if (_rotation == 270)
-                lv_disp_set_rotation(disp, LV_DISP_ROTATION_270);
+                lv_disp_set_rotation(disp, LV_DISPLAY_ROTATION_270);
             smartdisplay_lcd_set_backlight(float(values.brightness_idle) / 100);
             ui_init();
+
+            if (_touchCalEnabled)
+            {
+                applyTouchCalibration(_touchXMin, _touchXMax, _touchYMin, _touchYMax);
+            }
+
+            // Отладочный режим: выводит сырые координаты тачпада в Serial.
+            // Включите параметр "touchDebug": true в конфигурации виджета.
+            if (_touchDebug)
+            {
+                log_i("Touch debug enabled: raw coordinates will be printed to Serial");
+            }
 
             is_initialized = true;
         }
@@ -1528,7 +1613,8 @@ public:
         {
             if (param.size())
             {
-        panelSettings.displaymode = (int)std::stoi(param[0].valS);
+                int displayMode = param[0].isDecimal ? (int)param[0].valD : atoi(param[0].valS.c_str());
+                panelSettings.displaymode = displayMode;
             }
         }
         else if (command == "relay1")

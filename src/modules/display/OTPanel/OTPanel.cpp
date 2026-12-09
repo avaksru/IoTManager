@@ -55,11 +55,11 @@ public:
             __attribute__((unused)) auto disp = lv_disp_get_default();
 
             if (_rotation == 90)
-                lv_disp_set_rotation(disp, LV_DISP_ROTATION_90);
+                lv_disp_set_rotation(disp, LV_DISPLAY_ROTATION_90);
             if (_rotation == 180)
-                lv_disp_set_rotation(disp, LV_DISP_ROTATION_180);
+                lv_disp_set_rotation(disp, LV_DISPLAY_ROTATION_180);
             if (_rotation == 270)
-                lv_disp_set_rotation(disp, LV_DISP_ROTATION_270);
+                lv_disp_set_rotation(disp, LV_DISPLAY_ROTATION_270);
             smartdisplay_lcd_set_backlight(float(values.brightness_idle) / 100);
             ui_init();
 
@@ -765,7 +765,8 @@ public:
         {
             if (param.size())
             {
-                panelSettings.displaymode = std::stoi(param[0].valS);
+                int displayMode = param[0].isDecimal ? (int)param[0].valD : atoi(param[0].valS.c_str());
+                panelSettings.displaymode = displayMode;
             }
         }
 

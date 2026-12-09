@@ -5,7 +5,7 @@
 //#include "classes/IoTDiscovery.h"
 
 extern IoTGpio IoTgpio;
-void clearDs18b20Resources();
+void __attribute__((weak)) clearDs18b20Resources() {}
 
 std::list<IoTItem*> IoTItems;
 void* getAPI(String subtype, String params);
