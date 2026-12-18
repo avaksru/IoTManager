@@ -1,0 +1,167 @@
+Processing esp32c6_8mb (framework: arduino; board: esp32-c6-devkitm-1; platform: espressif32 @7.0.1)
+--------------------------------------------------------------------------------
+Verbose mode can be enabled via `-v, --verbose` option
+PLATFORMIO_DIRC:\Users\avaks\.platformio
+Arduino already exists in C:\Users\avaks\.platformio\platforms\espressif32\boards\esp32-c6-devkitm-1.json
+Arduino already exists in C:\Users\avaks\.platformio\platforms\espressif32\boards\esp32-c6-devkitc-1.json
+[patch_ethernet] already patched: C:\GitHub\AVAKS\IoTManager\.pio\libdeps\esp32c6_8mb\Ethernet\src\Ethernet.h
+[patch_ethernet] already patched: C:\GitHub\AVAKS\IoTManager\.pio\libdeps\esp32c6_8mb\Ethernet\src\EthernetClient.cpp
+[patch_ethernet] already patched: C:\GitHub\AVAKS\IoTManager\.pio\libdeps\esp32c6_8mb\Ethernet\src\EthernetServer.cpp
+CONFIGURATION: https://docs.platformio.org/page/boards/espressif32/esp32-c6-devkitm-1.html
+PLATFORM: Espressif 32 (7.0.1) > Espressif ESP32-C6-DevKitM-1
+HARDWARE: ESP32C6 160MHz, 320KB RAM, 4MB Flash
+DEBUG: Current (esp-prog) External (cmsis-dap, esp-bridge, esp-builtin, esp-prog, iot-bus-jtag, jlink, minimodule, olimex-arm-usb-ocd, olimex-arm-usb-ocd-h, olimex-arm-usb-tiny-h, olimex-jtag-tiny, tumpa)
+PACKAGES: 
+ - framework-arduinoespressif32 @ 3.0.1+sha.cc50d90 
+ - framework-arduinoespressif32-libs @ 5.1.0+sha.442a798083 
+ - tool-esptoolpy @ 2.41100.0 (4.11.0) 
+ - toolchain-riscv32-esp @ 12.2.0+20230208
+LDF: Library Dependency Finder -> https://bit.ly/configure-pio-ldf
+LDF Modes: Finder ~ chain, Compatibility ~ soft
+Found 69 compatible libraries
+Scanning dependencies...
+Dependency Graph
+|-- ArduinoJson @ 7.4.3
+|-- PubSubClient @ 2.8.0
+|-- Ethernet @ 2.0.2
+|-- AHTxx @ 1.2.0+sha.701814c
+|-- NimBLE-Arduino @ 2.0.0+sha.20c1e85
+|-- Adafruit BME280 Library @ 2.3.0
+|-- Adafruit BMP280 Library @ 3.0.0
+|-- DHT sensor library for ESPx @ 1.19.0
+|-- DallasTemperature @ 4.0.4+sha.d2d70ab
+|-- HX710B-based Pressure Sensor @ 1.0.0+sha.ef8baf3
+|-- ld2410 @ 0.1.4
+|-- rc-switch @ 2.6.4
+|-- SHT2x @ 0.1.4
+|-- WEMOS SHT3x @ 1.0.0
+|-- EspSoftwareSerial @ 8.1.0
+|-- Adafruit BusIO @ 1.17.4
+|-- FastBot @ 2.27.4
+|-- Adafruit NeoPixel @ 1.16.0
+|-- WS2812FX @ 1.4.7
+|-- Wire @ 2.0.0
+|-- HTTPUpdate @ 2.0.0
+|-- decoder
+|-- OneWireNg @ 0.14.1
+|-- iarduino RTC (часы реального времени) @ 2.0.0
+|-- SPI @ 2.0.0
+|-- ESPmDNS @ 2.0.0
+|-- ESP32 Async UDP @ 2.0.0
+|-- LittleFS @ 2.0.0
+|-- FS @ 2.0.0
+|-- SPIFFS @ 2.0.0
+|-- WiFi @ 2.0.0
+|-- HTTPClient @ 2.0.0
+|-- TickerScheduler
+|-- Update @ 2.0.0
+|-- WebServer @ 2.0.0
+|-- WebSockets @ 2.3.7
+Building in release mode
+Compiling .pio\build\esp32c6_8mb\src\AsyncWebServer.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\DebugTrace.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\DeviceList.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\ESPConfiguration.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\EspFileSystem.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\EventsAndOrders.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\Global.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\Main.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\MqttClient.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\NTP.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\PeriodicTasks.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\StandWebServer.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\UpgradeFirm.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\WsServer.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\classes\IoTBench.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\classes\IoTDB.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\classes\IoTDiscovery.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\classes\IoTItem.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\classes\IoTScenario.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\classes\IoTUart.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\API.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\display\LedFX\LedFX.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\exec\AnalogBtn\AnalogBtn.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\exec\ButtonIn\ButtonIn.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\exec\ButtonOut\ButtonOut.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\exec\EctoControlAdapter\EctoControlAdapter.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\exec\HC59543\HC59543.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\exec\HttpGet\HttpGet.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\exec\Multitouch\Multitouch.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\exec\OpenThermMonitor\OpenThermMonitor.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\exec\Pcf8574\Pcf8574.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\exec\PressureRelay\JHM1200_I2C.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\exec\PressureRelay\PressureRelay.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\exec\Pwm32\Pwm32.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\exec\TelegramLT\TelegramLT.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\exec\Telegram_v2\Telegram_v2.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\exec\Thermostat\Thermostat.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\exec\sysReset\sysReset.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\AhtXX\AhtXX.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\AnalogAdc\AnalogAdc.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\Ble\Ble.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\Bme280\Bme280.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\Bmp280\Bmp280.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\Dht1122\Dht1122.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\Ds18b20\Ds18b20.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\ExternalMQTT\ExternalMQTT.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\Hx710\Hx710.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\Impulse\Impulse.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\JHM1200\JHM1200.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\MQgas\MQgas.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\Ntc\Ntc.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\RCswitch\RCswitch.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\RTC\RTC.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\Scd4x\Scd4x.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\Sht20\Sht20.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\Sht30\Sht30.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\Sht4x\Sht4x.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\SoftRTC\SoftRTC.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\UART\Uart.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\sensors\ld2410\ld2410.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\virtual\Cron\Cron.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\virtual\DiscoveryHA\DiscoveryHA.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\virtual\DiscoveryHomeD\DiscoveryHomeD.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\virtual\DiscoverySprut\DiscoverySprut.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\virtual\LogingDaily\LogingDaily.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\virtual\LogingHourly\LogingHourly.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\virtual\Loging\Loging.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\virtual\Math\Math.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\virtual\Ping\Ping.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\virtual\Timer\Timer.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\virtual\UpdateServer\UpdateServer.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\virtual\VButton\VButton.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\virtual\VariableColor\VariableColor.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\virtual\Variable\Variable.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\virtual\Weather\Weather.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\modules\virtual\owmWeather\owmWeather.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\utils\EthernetServers.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\utils\EthernetUtils.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\utils\FileUtils.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\utils\I2CUtils.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\utils\JsonUtils.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\utils\NetClient.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\utils\SerialPrint.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\utils\Statistic.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\utils\StringUtils.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\utils\TimeUtils.cpp.o
+Compiling .pio\build\esp32c6_8mb\src\utils\WiFiUtils.cpp.o
+Linking .pio\build\esp32c6_8mb\firmware.elf
+Retrieving maximum program size .pio\build\esp32c6_8mb\firmware.elf
+Checking size .pio\build\esp32c6_8mb\firmware.elf
+Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
+RAM:   [==        ]  16.7% (used 54712 bytes from 327680 bytes)
+Flash: [========  ]  77.6% (used 2384784 bytes from 3072000 bytes)
+Building .pio\build\esp32c6_8mb\firmware.bin with action:
+  "$PYTHONEXE" "$OBJCOPY" --chip esp32c6 elf2image --flash_mode ${__get_board_flash_mode(__env__)} --flash_freq ${__get_board_f_image(__env__)} --flash_size 8MB --elf-sha256-offset 0xb0 -o $TARGET $SOURCES
+Building .pio\build\esp32c6_8mb\firmware.bin
+esptool.py v4.11.0
+Creating esp32c6 image...
+MMU page size not specified, set to 64 KB
+Merged 3 ELF sections
+Successfully created esp32c6 image.
+======================== [SUCCESS] Took 148.18 seconds ========================
+
+Environment    Status    Duration
+-------------  --------  ------------
+esp32c6_8mb    SUCCESS   00:02:28.182
+========================= 1 succeeded in 00:02:28.182 =========================

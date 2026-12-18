@@ -31,4 +31,33 @@ void scanI2C() {
 
     SerialPrint("i", "I2C Scaner", message);
 }
+
+static bool _i2cInitialized = false;
+
+bool ensureI2C() {
+    if (_i2cInitialized) return true;
+
+    int pinSCL, pinSDA, i2cFreq;
+    jsonRead(settingsFlashJson, "pinSCL", pinSCL, false);
+    jsonRead(settingsFlashJson, "pinSDA", pinSDA, false);
+    jsonRead(settingsFlashJson, "i2cFreq", i2cFreq, false);
+
+    if (!pinSCL || !pinSDA || !i2cFreq) {
+        pinSCL = SCL;
+        pinSDA = SDA;
+        i2cFreq = 100000;
+    }
+
+#ifdef ESP32
+    Wire.begin(pinSDA, pinSCL, (uint32_t)i2cFreq);
+#elif defined(ESP8266)
+    Wire.begin(pinSDA, pinSCL);
+    Wire.setClock(i2cFreq);
+#else
+    Wire.begin();
+#endif
+
+    _i2cInitialized = true;
+    return true;
+}
 #endif

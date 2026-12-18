@@ -182,3 +182,4 @@ extern int8_t ws_clients[WEBSOCKETS_CLIENT_MAX];
 // extern DynamicJsonDocument paramsHeapJsonDoc;
 
 void scanI2C();
+bool ensureI2C();

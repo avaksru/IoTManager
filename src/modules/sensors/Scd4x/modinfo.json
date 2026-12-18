@@ -1,0 +1,73 @@
+{
+    "menuSection": "sensors",
+    "configItem": [
+        {
+            "global": 0,
+            "name": "SCD4x Углекислый газ",
+            "type": "Reading",
+            "subtype": "Scd4xco2",
+            "id": "Scd4xco2",
+            "widget": "anydataPpm",
+            "page": "Сенсоры",
+            "descr": "SCD4x Углекислый газ",
+            "int": 15,
+            "addr": "0x62",
+            "round": 0
+        },
+        {
+            "global": 0,
+            "name": "SCD4x Температура",
+            "type": "Reading",
+            "subtype": "Scd4xt",
+            "id": "Scd4xt",
+            "widget": "anydataTmp",
+            "page": "Сенсоры",
+            "descr": "SCD4x Температура",
+            "int": 15,
+            "addr": "0x62",
+            "round": 1
+        },
+        {
+            "global": 0,
+            "name": "SCD4x Влажность",
+            "type": "Reading",
+            "subtype": "Scd4xh",
+            "id": "Scd4xh",
+            "widget": "anydataHum",
+            "page": "Сенсоры",
+            "descr": "SCD4x Влажность",
+            "int": 15,
+            "addr": "0x62",
+            "round": 1
+        }
+    ],
+    "about": {
+        "authorName": "AVAKS",
+        "authorContact": "",
+        "authorGit": "https://github.com/avaksru",
+        "specialThanks": "HOMEd SensorHub adapter_scd4x",
+        "moduleName": "Scd4x",
+        "moduleVersion": "1.0",
+        "usedRam": {
+            "esp32_4mb": 15,
+            "esp8266_4mb": 15
+        },
+        "subTypes": [
+            "Scd4xco2",
+            "Scd4xt",
+            "Scd4xh"
+        ],
+        "title": "Сенсор CO2, температуры и влажности Sensirion SCD4x",
+        "moduleDesc": "Позволяет получить значения углекислого газа (CO2), температуры и влажности с датчика Sensirion SCD40/SCD41 по I2C. Адрес по умолчанию 0x62. Без перенаправления используются стандартные выводы I2C платы.",
+        "propInfo": {
+            "addr": "Адрес датчика на шине I2C. Обычно 0x62.",
+            "int": "Количество секунд между опросами датчика. Первый образец готов примерно через 5 с; все элементы используют общий образец. При потере связи выполняются повторные попытки инициализации."
+        }
+    },
+    "defActive": true,
+    "usedLibs": {
+        "esp32*": [],
+        "esp82*": [],
+        "bk72*": []
+    }
+}

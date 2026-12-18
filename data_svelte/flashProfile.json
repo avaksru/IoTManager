@@ -293,6 +293,10 @@
                 "active": false
             },
             {
+                "path": "src/modules/sensors/Scd4x",
+                "active": true
+            },
+            {
                 "path": "src/modules/sensors/Sds011",
                 "active": false
             },
@@ -306,6 +310,10 @@
             },
             {
                 "path": "src/modules/sensors/Sht30",
+                "active": true
+            },
+            {
+                "path": "src/modules/sensors/Sht4x",
                 "active": true
             },
             {
@@ -357,6 +365,10 @@
             {
                 "path": "src/modules/exec/Ftp",
                 "active": false
+            },
+            {
+                "path": "src/modules/exec/HC59543",
+                "active": true
             },
             {
                 "path": "src/modules/exec/HttpGet",

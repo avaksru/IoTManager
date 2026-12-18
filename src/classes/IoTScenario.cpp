@@ -435,7 +435,7 @@ static ExprAST* safeBinary(signed char op, ExprAST* lhs, ExprAST* rhs) {
 
 /// CallExprAST - Класс узла выражения для вызова команды.
 class CallExprAST : public ExprAST {
-    static const uint8_t MAX_CALL_ARGS = 6; // Лимит аргументов для экономии памяти
+    static const uint8_t MAX_CALL_ARGS = 10; // Лимит аргументов для экономии памяти (SetBoilerStatus использует 9)
     ExprAST* _args[MAX_CALL_ARGS];          // Фиксированный массив узлов
     uint8_t _count = 0;                     // Счетчик реально добавленных аргументов
 
@@ -457,7 +457,7 @@ class CallExprAST : public ExprAST {
             _args[_count++] = arg;
         } else if (arg) {
             delete arg;  // лишний узел удаляем, чтобы память не терялась
-            SerialPrint("E", F("SCENARIO"), F("More than 6 arguments in item command"));
+            SerialPrint("E", F("SCENARIO"), F("More than 10 arguments in item command"));
         }
     }
 

@@ -59,12 +59,16 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
 
         case WStype_DISCONNECTED: {
             Serial.printf("[%u] Disconnected!\n", num);
+            // слот освобождается - сбрасываем состояние /pi|, иначе новый клиент в этом слоте
+            // унаследует "пинг не пришёл" и будет отключён задачей PiWS, не успев ничего отправить
+            if (num < WEBSOCKETS_CLIENT_MAX) ws_clients[num] = -1;
             standWebSocket.disconnect(num);
         } break;
 
         case WStype_CONNECTED: {
             // IPAddress ip = standWebSocket.remoteIP(num);
             SerialPrint("i", "WS " + String(num), "WS client connected");
+            if (num < WEBSOCKETS_CLIENT_MAX) ws_clients[num] = -1;
             if (num >= 3) {
                 // Было: standWebSocket.close() + standWebSocketsInit() - серверное закрытие
                 // рвало ВСЕ соединения и на ESP32 останавливало listen-сокет
