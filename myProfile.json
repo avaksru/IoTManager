@@ -1,4 +1,4 @@
-﻿{
+{
     "iotmSettings": {
         "name": "ESP32C6_8MB",
         "apssid": "SmartKot",
@@ -17,37 +17,37 @@
         "serverip": "http://live-control.com",
         "serverlocal": "http://192.168.1.2:5500",
         "log": 0,
-    "mqttin": 0,
-    "i2c": 0,
-    "pinSCL": 0,
-    "pinSDA": 0,
-    "i2cFreq": 100000,
-    "wg": "group1",
-    "debugTraceMsgTlgrm": 0,
-    "udps": 0,
-    "useEthernet": 0,
-    "prefInterface": "auto",
-    "ethCsPin": 18,
-    "ethIntPin": 4,
-    "ethRstPin": -1,
-    "ethDhcp": 1,
-    "ethIp": "192.168.0.200",
-    "ethGateway": "192.168.0.1",
-    "ethSubnet": "255.255.255.0",
-    "ethDns1": "8.8.8.8",
-    "ethDns2": "8.8.4.4",
-    "settings_": "",
-    "wifirep_apchanel": 7,
-    "wifirep_apip": "192.168.4.1",
-    "wifirep_staip": "192.168.1.160",
-    "wifirep_netmask": "255.255.255.0",
-    "wifirep_gateway": "192.168.4.1",
-    "wifirep_dns": "192.168.4.1",
-    "useWiFi": 1,
-    "ethSckPin": 21,
-    "ethMisoPin": 20,
-    "ethMosiPin": 19,
-    "ethPowerPin": -1
+        "mqttin": 0,
+        "i2c": 0,
+        "pinSCL": 0,
+        "pinSDA": 0,
+        "i2cFreq": 100000,
+        "wg": "group1",
+        "udps": 0,
+        "debugTraceMsgTlgrm": 0,        
+        "useEthernet": 0,
+        "prefInterface": "auto",
+        "ethCsPin": 18,
+        "ethIntPin": 4,
+        "ethRstPin": -1,
+        "ethDhcp": 1,
+        "ethIp": "192.168.0.200",
+        "ethGateway": "192.168.0.1",
+        "ethSubnet": "255.255.255.0",
+        "ethDns1": "8.8.8.8",
+        "ethDns2": "8.8.4.4",
+        "settings_": "",
+        "wifirep_apchanel": 7,
+        "wifirep_apip": "192.168.4.1",
+        "wifirep_staip": "192.168.1.160",
+        "wifirep_netmask": "255.255.255.0",
+        "wifirep_gateway": "192.168.4.1",
+        "wifirep_dns": "192.168.4.1",
+        "useWiFi": 1,
+        "ethSckPin": 21,
+        "ethMisoPin": 20,
+        "ethMosiPin": 19,
+        "ethPowerPin": -1
     },
     "projectProp": {
         "platformio": {
@@ -458,6 +458,10 @@
                 "active": false
             },
             {
+                "path": "src/modules/sensors/Scd4x",
+                "active": true
+            },
+            {
                 "path": "src/modules/sensors/Sds011",
                 "active": false
             },
@@ -471,6 +475,10 @@
             },
             {
                 "path": "src/modules/sensors/Sht30",
+                "active": true
+            },
+            {
+                "path": "src/modules/sensors/Sht4x",
                 "active": true
             },
             {
@@ -522,6 +530,10 @@
             {
                 "path": "src/modules/exec/Ftp",
                 "active": false
+            },
+            {
+                "path": "src/modules/exec/HC59543",
+                "active": true
             },
             {
                 "path": "src/modules/exec/HttpGet",
