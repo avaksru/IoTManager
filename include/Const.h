@@ -137,6 +137,7 @@ enum TimerTask_t {
     PTASK,
     ST,
     PiWS,
+    ETH_CHECK,
     END
 };
 

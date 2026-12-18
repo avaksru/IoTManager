@@ -1,5 +1,6 @@
 #include "utils/WiFiUtils.h"
 #include "WsServer.h"
+#include "utils/EthernetUtils.h"
 #include <vector>
 #include "DebugTrace.h"
 #if defined(ESP32)
@@ -12,6 +13,25 @@
 #endif
 #define TRIESONE 20 // количество секунд ожидания подключения к одной сети из несколких
 #define TRIES 30    // количество секунд ожидания подключения сети если она одна
+
+// Сохраняет WiFi STA IP в "wifiIP" и обновляет общее поле "ip" с учётом
+// предпочтительного интерфейса. Если Ethernet активен и предпочитаем,
+// поле "ip" остаётся за Ethernet.
+static void saveWiFiStaIP(const String& ip) {
+    jsonWriteStr_(settingsFlashJson, "wifiIP", ip);
+
+    String pref = jsonReadStr(settingsFlashJson, "prefInterface");
+    pref.toLowerCase();
+
+    bool ethUp = false;
+#if defined(ESP32) || defined(ESP8266)
+    ethUp = isEthernetConnected();
+#endif
+
+    if (!ethUp || pref == "wifi" || pref == "auto" || pref == "") {
+        jsonWriteStr(settingsFlashJson, "ip", ip);
+    }
+}
 
 // Расшифровка причин разрыва WiFi (коды из esp_wifi_types.h / esp_wifi_types_nan.h).
 // Нужно, чтобы в логе сразу было видно: проблема с паролем/авторизацией (15, 202),
@@ -148,10 +168,10 @@ void WiFiEvent(arduino_event_t *event)
     ts.remove(WIFI_CONN);
 #ifdef LIBRETINY
     SerialPrint("i", "WIFI", "http://" + ipToString(WiFi.localIP()));
-    jsonWriteStr(settingsFlashJson, "ip", ipToString(WiFi.localIP()));
+    saveWiFiStaIP(ipToString(WiFi.localIP()));
 #else
     //SerialPrint("i", "WIFI", "http://" + WiFi.localIP().toString());
-    jsonWriteStr(settingsFlashJson, "ip", WiFi.localIP().toString());
+    saveWiFiStaIP(WiFi.localIP().toString());
 #endif
     createItemFromNet("onWifi", "1", 1);
     // запускаем MQTT
@@ -213,7 +233,16 @@ void WiFiEvent(arduino_event_t *event)
     else
     { // если попытки подключения исчерпаны, то переходим в AP
       sendDebugTraceAndFreeMemory(false);
+#if defined(ESP32) || defined(ESP8266)
+      // AP не нужен, если Ethernet уже работает
+      if (!(jsonReadBool(settingsFlashJson, "useEthernet") && isEthernetConnected())) {
+        startAPMode();
+      } else {
+        SerialPrint("i", "WIFI", "STA disconnected, but AP Mode skipped (Ethernet is active)");
+      }
+#else
       startAPMode();
+#endif
     }
     break;
 #if defined(LIBRETINY) || defined(esp32c6_4mb) || defined(esp32c6_8mb)
@@ -241,6 +270,12 @@ void WiFiEvent(arduino_event_t *event)
 //------------------------------------------
 void handleScanResults()
 {
+  // Если WiFi выключён в настройках — не продолжаем операции со сканом.
+  if (!jsonReadBool(settingsFlashJson, "useWiFi")) {
+    WiFi.scanDelete();
+    return;
+  }
+
   // скан завершен — возвращаем серверный heartbeat (см. ScanAsync / wsSuspendClientWatchdog)
   wsResumeClientWatchdog();
   ssidListHeapJson = "{}";
@@ -294,6 +329,12 @@ void handleScanResults()
 
 void WiFiUtilsItit()
 {
+    // Если WiFi отключён в настройках — не инициализируем его
+    if (!jsonReadBool(settingsFlashJson, "useWiFi")) {
+        SerialPrint("i", "WIFI", "WiFi disabled by config (useWiFi == 0)");
+        return;
+    }
+
 #if !defined LIBRETINY
 #if defined(esp32c6_4mb) || defined(esp32c6_8mb)
   WiFi.setAutoReconnect(false);
@@ -348,12 +389,26 @@ void WiFiUtilsItit()
 
 void connectToNextNetwork()
 {
+  // Если WiFi выключён — не пытаемся подключаться и не уходим в AP Mode.
+  if (!jsonReadBool(settingsFlashJson, "useWiFi")) {
+    SerialPrint("i", "WIFI", "connectToNextNetwork skipped (useWiFi == 0)");
+    return;
+  }
+
   // все сети перебрали
   if (currentNetwork >= _ssidList.size())
   {
     SerialPrint("i", "WIFI", "All networks tried");
     ts.remove(WIFI_CONN);
+#if defined(ESP32) || defined(ESP8266)
+    if (!(jsonReadBool(settingsFlashJson, "useEthernet") && isEthernetConnected())) {
+      startAPMode();
+    } else {
+      SerialPrint("i", "WIFI", "All networks tried, but AP Mode skipped (Ethernet is active)");
+    }
+#else
     startAPMode();
+#endif
     return;
   }
 
@@ -646,17 +701,27 @@ void routerConnect()
   if (WiFi.status() != WL_CONNECTED)
   {
     Serial.println("");
-    startAPMode();
+    bool ethActive = false;
+#if defined(ESP32) || defined(ESP8266)
+    ethActive = jsonReadBool(settingsFlashJson, "useEthernet") && isEthernetConnected();
+#endif
+    if (jsonReadBool(settingsFlashJson, "useWiFi") && !ethActive) {
+      startAPMode();
+    } else if (ethActive) {
+      SerialPrint("i", "WIFI", "No STA connection, but AP Mode skipped (Ethernet is active)");
+    } else {
+      SerialPrint("i", "WIFI", "No STA connection, but AP Mode skipped (useWiFi == 0)");
+    }
   }
   else
   {
     Serial.println("");
 #ifdef LIBRETINY
     SerialPrint("i", "WIFI", "http://" + ipToString(WiFi.localIP()));
-    jsonWriteStr(settingsFlashJson, "ip", ipToString(WiFi.localIP()));
+    saveWiFiStaIP(ipToString(WiFi.localIP()));
 #else
     SerialPrint("i", "WIFI", "http://" + WiFi.localIP().toString());
-    jsonWriteStr(settingsFlashJson, "ip", WiFi.localIP().toString());
+    saveWiFiStaIP(WiFi.localIP().toString());
 #endif
     createItemFromNet("onWifi", "1", 1);
 
@@ -685,6 +750,33 @@ void routerConnect()
 #endif
 bool startAPMode()
 {
+  bool useWiFi = jsonReadBool(settingsFlashJson, "useWiFi");
+  bool useEth  = jsonReadBool(settingsFlashJson, "useEthernet");
+
+#if defined(ESP32) || defined(ESP8266)
+  // Если Ethernet активен и включён — AP Mode не нужен, работаем по Ethernet.
+  if (useEth && isEthernetConnected()) {
+    SerialPrint("i", "WIFI", "AP Mode skipped (Ethernet is active)");
+    return false;
+  }
+#endif
+
+  // Если WiFi выключён в настройках — по умолчанию не переходим в AP Mode,
+  // чтобы не транслировать открытую точку доступа. ИСКЛЮЧЕНИЕ: recovery mode,
+  // когда Ethernet неактивен (или отключён) и нет другого сетевого подключения.
+  if (!useWiFi) {
+#if defined(ESP32) || defined(ESP8266)
+    if (useEth && !isEthernetConnected()) {
+      SerialPrint("w", "WIFI", "AP Mode recovery (Ethernet enabled but not connected)");
+      // fall through to AP setup
+    } else
+#endif
+    {
+      SerialPrint("i", "WIFI", "AP Mode skipped (useWiFi == 0)");
+      return false;
+    }
+  }
+
 #ifdef WIFI_ASYNC
   wifiConnecting = false;
   currentNetwork = 0;
@@ -799,6 +891,15 @@ boolean isNetworkActive()
 #endif
   
   return false;
+}
+
+// Полное отключение WiFi (используется когда useWiFi == 0)
+void wifiDisable()
+{
+    SerialPrint("i", "WIFI", "Disabling WiFi radio...");
+    WiFi.disconnect(true);
+    WiFi.mode(WIFI_OFF);
+    SerialPrint("i", "WIFI", "WiFi disabled");
 }
 
 uint8_t getNumAPClients()

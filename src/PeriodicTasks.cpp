@@ -27,13 +27,19 @@ void periodicTasksInit() {
             jsonWriteStr_(errorsHeapJson, F("wver"), getWebVersion());
             // reset reason
             jsonWriteStr_(errorsHeapJson, F("rst"), ESP_getResetReason());
-            // Проверяем подключение Ethernet (для ESP32)
-#if defined(ESP32)
-            checkEthernetConnection();
-#endif
             periodicWsSend();
         },
         nullptr, true);
+
+    // Frequent Ethernet link/IP check for fast recovery after router reboot.
+#if defined(ESP32)
+    ts.add(
+        ETH_CHECK, 5000, [&](void*) {
+            checkEthernetConnection();
+        },
+        nullptr, true);
+#endif
+
     SerialPrint("i", "Task", "Periodic tasks init");
 }
 

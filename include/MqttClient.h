@@ -5,6 +5,9 @@
 #include "utils/WiFiUtils.h"
 #include "EventsAndOrders.h"
 
+// Initialize MQTT mutex early (call from setup before any network events).
+void mqttMutexInit();
+
 void mqttInit();
 void selectBroker();
 void getMqttData();

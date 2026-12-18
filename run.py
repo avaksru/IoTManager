@@ -35,7 +35,7 @@ def load_default_envs(profile_path="myProfile.json"):
         sys.exit(1)
 
     try:
-        with open(profile_path, 'r', encoding='utf-8') as file:
+        with open(profile_path, 'r', encoding='utf-8-sig') as file:
             profile_data = json.load(file)
             return profile_data["projectProp"]["platformio"]["default_envs"]
     except KeyError:

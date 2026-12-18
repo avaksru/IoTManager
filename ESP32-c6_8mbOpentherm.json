@@ -1,4 +1,4 @@
-{
+﻿{
     "iotmSettings": {
         "name": "ESP32C6_8MB",
         "apssid": "SmartKot",
@@ -25,15 +25,14 @@
         "udps": 0,
         "debugTraceMsgTlgrm": 0,
         "useEthernet": 0,
+        "useWiFi": 1,
+        "ethSckPin": 18,
+        "ethMisoPin": 19,
+        "ethMosiPin": 20,
         "ethCsPin": 10,
         "ethIntPin": 4,
         "ethRstPin": -1,
-        "ethDhcp": 0,
-        "ethIp": "192.168.0.200",
-        "ethGateway": "192.168.0.1",
-        "ethSubnet": "255.255.255.0",
-        "ethDns1": "8.8.8.8",
-        "ethDns2": "8.8.4.4"
+        "ethPowerPin": -1
     },
     "projectProp": {
         "platformio": {

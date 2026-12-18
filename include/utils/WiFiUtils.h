@@ -9,6 +9,8 @@ void addPortMap(String TCP_UDP, String maddr, u16_t mport, String daddr, u16_t d
 boolean isNetworkActive();
 uint8_t getNumAPClients();
 bool startAPMode();
+// Полное отключение WiFi (используется когда useWiFi == 0)
+void wifiDisable();
 #ifndef WIFI_ASYNC
 void routerConnect();
 boolean RouterFind(std::vector<String> jArray);

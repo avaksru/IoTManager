@@ -32,6 +32,7 @@
 
 #if defined(ESP32) || defined(ESP8266)
 #include "utils/EthernetUtils.h"
+#include "utils/NetClient.h"
 #endif
 
 #ifdef ASYNC_WEB_SERVER
@@ -82,7 +83,11 @@ extern IoTDiscovery* HOMEdDiscovery;
 
 
 extern TickerScheduler ts;
+#if defined(ESP32) || defined(ESP8266)
+extern NetClient netClient;
+#else
 extern WiFiClient espClient;
+#endif
 extern PubSubClient mqtt;
 
 #ifdef ASYNC_WEB_SERVER

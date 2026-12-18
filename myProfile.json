@@ -1,7 +1,7 @@
-{
+﻿{
     "iotmSettings": {
-        "name": "OTDisplay",
-        "apssid": "OTDisplay",
+        "name": "ESP32C6_8MB",
+        "apssid": "SmartKot",
         "appass": "",
         "routerssid": "Mikro",
         "routerpass": "4455667788",
@@ -11,33 +11,47 @@
         "webpass": "admin",
         "mqttServer": "",
         "mqttPort": 1883,
-        "mqttPrefix": "/demo",
+        "mqttPrefix": "/boiler",
         "mqttUser": "",
         "mqttPass": "",
         "serverip": "http://live-control.com",
         "serverlocal": "http://192.168.1.2:5500",
         "log": 0,
-        "mqttin": 0,
-        "pinSCL": 0,
-        "pinSDA": 0,
-        "i2cFreq": 100000,
-        "wg": "group1",
-        "udps": false,
-        "debugTraceMsgTlgrm": 0,
-        "useEthernet": 0,
-        "ethCsPin": 10,
-        "ethIntPin": 4,
-        "ethRstPin": -1,
-        "ethDhcp": 0,
-        "ethIp": "192.168.0.200",
-        "ethGateway": "192.168.0.1",
-        "ethSubnet": "255.255.255.0",
-        "ethDns1": "8.8.8.8",
-        "ethDns2": "8.8.4.4"
+    "mqttin": 0,
+    "i2c": 0,
+    "pinSCL": 0,
+    "pinSDA": 0,
+    "i2cFreq": 100000,
+    "wg": "group1",
+    "debugTraceMsgTlgrm": 0,
+    "udps": 0,
+    "useEthernet": 0,
+    "prefInterface": "auto",
+    "ethCsPin": 18,
+    "ethIntPin": 4,
+    "ethRstPin": -1,
+    "ethDhcp": 1,
+    "ethIp": "192.168.0.200",
+    "ethGateway": "192.168.0.1",
+    "ethSubnet": "255.255.255.0",
+    "ethDns1": "8.8.8.8",
+    "ethDns2": "8.8.4.4",
+    "settings_": "",
+    "wifirep_apchanel": 7,
+    "wifirep_apip": "192.168.4.1",
+    "wifirep_staip": "192.168.1.160",
+    "wifirep_netmask": "255.255.255.0",
+    "wifirep_gateway": "192.168.4.1",
+    "wifirep_dns": "192.168.4.1",
+    "useWiFi": 1,
+    "ethSckPin": 21,
+    "ethMisoPin": 20,
+    "ethMosiPin": 19,
+    "ethPowerPin": -1
     },
     "projectProp": {
         "platformio": {
-            "default_envs": "esp32s3_16mb",
+            "default_envs": "esp32c6_8mb",
             "comments_default_envs": "choose from: esp8266_4mb, esp32_4mb, esp32_4mb3f, esp8266_16mb, esp32_16mb, esp32cam_4mb, esp32s2_4mb, esp32s3_16mb, esp32c3m_4mb, esp8266_1mb, esp8266_1mb_ota, esp8266_2mb, esp8266_2mb_ota, esp8285_1mb, esp8285_1mb_ota, esp32c6_4mb, esp32c6_8mb, bk7231n",
             "envs": [
                 {
@@ -146,11 +160,11 @@
                 },
                 {
                     "name": "esp32c6_8mb",
-                    "boot_app0": "0xe000",
-                    "bootloader_qio_80m": "0x1000",
-                    "firmware": "0x10000",
-                    "partitions": "0x8000",
-                    "littlefs": "0x5ee000"
+                    "boot_app0": "0x0000e000",
+                    "bootloader": "0x00000000",
+                    "firmware": "0x00010000",
+                    "partitions": "0x00008000",
+                    "littlefs": "0x005ee000"
                 }
             ]
         }
@@ -203,7 +217,7 @@
             },
             {
                 "path": "src/modules/virtual/Math",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/virtual/owmWeather",
@@ -211,7 +225,7 @@
             },
             {
                 "path": "src/modules/virtual/Ping",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/virtual/SaveConfig",
@@ -253,7 +267,7 @@
             },
             {
                 "path": "src/modules/exec/PressureRelay",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/sensors/A02Distance",
@@ -269,11 +283,11 @@
             },
             {
                 "path": "src/modules/sensors/AhtXX",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/sensors/AnalogAdc",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/sensors/BH_1750",
@@ -289,11 +303,11 @@
             },
             {
                 "path": "src/modules/sensors/Ble",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/sensors/Ble_part1",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/sensors/Ble_part2",
@@ -301,19 +315,19 @@
             },
             {
                 "path": "src/modules/sensors/Bme280",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/sensors/Bmp280",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/sensors/Dht1122",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/sensors/Ds18b20",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/sensors/DS2401",
@@ -349,7 +363,7 @@
             },
             {
                 "path": "src/modules/sensors/Hx710",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/sensors/Hx711",
@@ -357,7 +371,7 @@
             },
             {
                 "path": "src/modules/sensors/Impulse",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/sensors/Ina219",
@@ -373,15 +387,11 @@
             },
             {
                 "path": "src/modules/sensors/JHM1200",
-                "active": false
-            },
-            {
-                "path": "src/modules/sensors/JHM1200v2",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/sensors/ld2410",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/sensors/Max6675",
@@ -405,7 +415,7 @@
             },
             {
                 "path": "src/modules/sensors/MQgas",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/sensors/NoiseAdc",
@@ -413,7 +423,7 @@
             },
             {
                 "path": "src/modules/sensors/Ntc",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/sensors/Pcf8591",
@@ -433,11 +443,11 @@
             },
             {
                 "path": "src/modules/sensors/RCswitch",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/sensors/RTC",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/sensors/S8",
@@ -457,11 +467,11 @@
             },
             {
                 "path": "src/modules/sensors/Sht20",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/sensors/Sht30",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/sensors/SoftRTC",
@@ -473,13 +483,13 @@
             },
             {
                 "path": "src/modules/sensors/UART",
-                "active": false
+                "active": true
             }
         ],
         "executive_devices": [
             {
                 "path": "src/modules/exec/AnalogBtn",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/exec/BrokerMQTT",
@@ -499,7 +509,7 @@
             },
             {
                 "path": "src/modules/exec/EctoControlAdapter",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/exec/Enconder",
@@ -515,7 +525,7 @@
             },
             {
                 "path": "src/modules/exec/HttpGet",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/exec/IoTServo",
@@ -539,7 +549,7 @@
             },
             {
                 "path": "src/modules/exec/Multitouch",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/exec/MySensors",
@@ -547,11 +557,11 @@
             },
             {
                 "path": "src/modules/exec/OpenThermMonitor",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/exec/Pcf8574",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/exec/Pwm32",
@@ -579,7 +589,7 @@
             },
             {
                 "path": "src/modules/exec/sysReset",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/exec/Tca9555",
@@ -595,7 +605,7 @@
             },
             {
                 "path": "src/modules/exec/Telegram_v2",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/exec/Thermostat",
@@ -625,7 +635,7 @@
             },
             {
                 "path": "src/modules/display/LedFX",
-                "active": false
+                "active": true
             },
             {
                 "path": "src/modules/display/Nextion",
@@ -645,7 +655,7 @@
             },
             {
                 "path": "src/modules/display/OTDisplay",
-                "active": true
+                "active": false
             },
             {
                 "path": "src/modules/display/OTPanel",

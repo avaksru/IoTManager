@@ -45,7 +45,7 @@ def printHelp():
         -u --update
         -h --help
         -b --board <board_name>''')
-    with open('myProfile.json', "r", encoding='utf-8') as read_file:
+    with open('myProfile.json', "r", encoding='utf-8-sig') as read_file:
         profJson = json.load(read_file)  
     print ('')
     print ('Choose a board from the list:')
@@ -66,7 +66,7 @@ def updateModulesInProfile(profJson):
     for root,d_names,f_names in os.walk("src/modules"):
         for fname in f_names:
             if fname == "modinfo.json":
-                with open(os.path.join(root, fname), "r", encoding='utf-8') as read_file:
+                with open(os.path.join(root, fname), "r", encoding='utf-8-sig') as read_file:
                     modinfoJson = json.load(read_file)
                     # проверяем есть ли уже узловой элемент и если нет, то создаем
                     if not modinfoJson['menuSection'] in profJson["modules"]:
@@ -111,7 +111,7 @@ for opt, arg in opts:
 
 if Path(profile).is_file():
     # подтягиваем уже существующий профиль
-    with open(profile, "r", encoding='utf-8') as read_file:
+    with open(profile, "r", encoding='utf-8-sig') as read_file:
         profJson = json.load(read_file)  
     # если хотим обновить список модулей в существующем профиле
     if update:
@@ -129,7 +129,7 @@ else:
     # если файла нет - создаем по образу настроек из проекта
     profJson = json.loads('{}')
     # копируем параметры IOTM из settings.json в новый профиль
-    with open("data_svelte/settings.json", "r", encoding='utf-8') as read_file:
+    with open("data_svelte/settings.json", "r", encoding='utf-8-sig') as read_file:
         profJson['iotmSettings'] = json.load(read_file)
     # устанавливаем параметры сборки
     profJson['projectProp'] = {
@@ -168,7 +168,7 @@ if 'bk72' in deviceName:
     deviceType = 'bk72*'
 # генерируем файлы проекта на основе подготовленного профиля
 # заполняем конфигурационный файл прошивки параметрами из профиля
-with open("data_svelte/settings.json", "r", encoding='utf-8') as read_file:
+with open("data_svelte/settings.json", "r", encoding='utf-8-sig') as read_file:
     iotmJson = json.load(read_file)
 for key, value in profJson['iotmSettings'].items():
     iotmJson[key] = value
@@ -190,7 +190,7 @@ for section, modules in profJson['modules'].items():
     itemsJson.append({"header": section})
     for module in modules:
         if module['active']:
-            with open(module['path'] + "/modinfo.json", "r", encoding='utf-8') as read_file:
+            with open(module['path'] + "/modinfo.json", "r", encoding='utf-8-sig') as read_file:
                 moduleJson = json.load(read_file)
                 if 'moduleDefines' in moduleJson['about']:
                     allDefs = allDefs + "\n".join("-D" + d for d in moduleJson['about']['moduleDefines'])

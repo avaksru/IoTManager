@@ -6,8 +6,13 @@
 
 // TickerScheduler ts(END + 1); // зачем на 1 больше?
 TickerScheduler ts(END);
+#if defined(ESP32) || defined(ESP8266)
+NetClient netClient;
+PubSubClient mqtt(netClient);
+#else
 WiFiClient espClient;
 PubSubClient mqtt(espClient);
+#endif
 
 #ifdef ASYNC_WEB_SERVER
 AsyncWebServer server(80);

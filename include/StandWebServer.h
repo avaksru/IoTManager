@@ -2,7 +2,9 @@
 #include "Global.h"
 
 #ifdef STANDARD_WEB_SERVER
+extern bool standWebServerInitialized;
 extern void standWebServerInit();
+extern void standWebServerLazyInit();
 extern bool handleFileRead(String path);
 //extern String getContentType(String filename);
 //#ifdef REST_FILE_OPERATIONS

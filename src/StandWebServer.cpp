@@ -18,6 +18,8 @@ enum UpdateType {
   };
 
 
+bool standWebServerInitialized = false;
+
 void standWebServerInit() {
     //  Кэшировать файлы для быстрой работы
     // если указана директория то все файлы будут отмечены как Directory Request Handler
@@ -71,6 +73,7 @@ void standWebServerInit() {
 
     //  Запускаем HTTP сервер
     HTTP.begin();
+    standWebServerInitialized = true;
 
     // HTTP страницы для работы с FFS
 
@@ -823,6 +826,33 @@ void handleGetEdit() {
 #else
     replyNotFound(FPSTR(FILE_NOT_FOUND));
 #endif
+}
+
+// Lazy initialization wrapper: call standWebServerInit() only once,
+// and only when a network interface is actually ready. This avoids
+// the lwip "Invalid mbox" crash when WebServer::begin() is called
+// before Ethernet/WiFi has brought up an interface.
+void standWebServerLazyInit() {
+    if (standWebServerInitialized) return;
+    if (!isNetworkActive()) return;
+
+    // Always start the WiFi HTTP server if WiFi is enabled and has a usable
+    // interface (STA or AP). It acts as a fallback when Ethernet is down and
+    // coexists with Ethernet HTTP on a different network path.
+    bool useWiFi = jsonReadBool(settingsFlashJson, "useWiFi");
+    bool wifiActive = (WiFi.status() == WL_CONNECTED) || (useWiFi && getNumAPClients() > 0);
+
+    if (!useWiFi && !wifiActive) {
+        // WiFi disabled and not active — nothing to do for WiFi HTTP.
+        // But still mark initialized to avoid repeated attempts if Ethernet is active.
+        if (isEthernetConnected()) {
+            standWebServerInitialized = true;
+            SerialPrint("i", "HTTP", "WiFi HTTP server skipped (WiFi disabled, Ethernet active)");
+        }
+        return;
+    }
+
+    standWebServerInit();
 }
 
 #endif

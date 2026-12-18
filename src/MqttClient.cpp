@@ -34,21 +34,33 @@ public:
 };
 #endif
 
-void mqttInit() {
+void mqttMutexInit() {
 #ifdef ESP32
     if (mqttMutex == nullptr) {
         mqttMutex = xSemaphoreCreateRecursiveMutex();
         if (mqttMutex == nullptr) {
             SerialPrint("E", F("MQTT"), F("failed to create MQTT mutex"));
-            return;
+        } else {
+            SerialPrint("i", F("MQTT"), F("MQTT mutex initialized"));
         }
     }
 #endif
+}
+
+void mqttInit() {
+    static bool mqttInitDone = false;
+    if (mqttInitDone) {
+        // TickerScheduler-задача уже добавлена; повторные вызовы (например,
+        // при одновременном поднятии WiFi и Ethernet) не должны дублировать
+        // задачу и не должны сбрасывать настройки соединения.
+        return;
+    }
     MqttLockGuard lock;
     if (!lock) {
         SerialPrint("E", F("MQTT"), F("MQTT mutex is not initialized"));
         return;
     }
+    mqttInitDone = true;
     mqtt.setBufferSize(1024); // Увеличиваем буфер до 1024 байт
     mqtt.setKeepAlive(60);    // вместо дефолтных 15 с
     mqtt.setSocketTimeout(10);
@@ -72,10 +84,11 @@ void mqttInit() {
                     mqttConnect();
                 }
             } else {
+                // Network is down: keep the MQTT check task alive so it will
+                // automatically reconnect as soon as any interface comes back.
                 SerialPrint("E", F("Net"), F("✖ Lost connection"));
-                ts.remove(WIFI_MQTT_CONNECTION_CHECK);
                 wifiUptime = 0;
-                startAPMode();
+                // Recovery AP handling is done elsewhere; here we just wait for network.
             }
         },
         nullptr, true);
@@ -360,6 +373,24 @@ boolean publish(const String& topic, const String& data, bool retain) {
     if (!lock) {
         SerialPrint("E", F("MQTT"), F("MQTT mutex is not initialized"));
         return false;
+    }
+    // PubSubClient::publish() молча возвращает false, если сообщение не помещается
+    // в буфер (1024 байта) — так терялся discovery-пакет HOMEd со всеми виджетами.
+    size_t dataLen = data.length();
+    if (5 + topic.length() + dataLen > mqtt.getBufferSize()) {
+        if (!mqtt.beginPublish(topic.c_str(), dataLen, retain)) return false;
+        const uint8_t* p = (const uint8_t*)data.c_str();
+        size_t left = dataLen;
+        while (left > 0) {
+            size_t chunk = left > 512 ? 512 : left;
+            if (mqtt.write(p, chunk) != chunk) {
+                mqtt.endPublish();
+                return false;
+            }
+            p += chunk;
+            left -= chunk;
+        }
+        return mqtt.endPublish();
     }
     return mqtt.publish(topic.c_str(), data.c_str(), retain);
 }

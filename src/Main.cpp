@@ -136,7 +136,7 @@ void setup() {
     Serial.println("WEB VERSION       " + getWebVersion());
     const String buildTime = String(BUILD_DAY) + "." + String(BUILD_MONTH) + "." + String(BUILD_YEAR) + " " + String(BUILD_HOUR) + ":" + String(BUILD_MIN) + ":" + String(BUILD_SEC);
     Serial.println("BUILD TIME        " + buildTime);
-    Serial.println("ETH SUPPORT       W5500 auto-detect enabled");
+    Serial.println("ETH SUPPORT       W5500 (controlled by useEthernet/useWiFi settings)");
     jsonWriteStr_(errorsHeapJson, F("bt"), buildTime);
     Serial.println(F("------------------------"));
 
@@ -147,6 +147,9 @@ void setup() {
 
     // синхронизация глобальных переменных с flash
     globalVarsSync();
+
+    // Initialize MQTT mutex early, before any network event can call mqttInit().
+    mqttMutexInit();
 
     stopErrorMarker(SETUPBASE_ERRORMARKER);
 
@@ -213,19 +216,42 @@ void setup() {
 #ifdef ESP8266
     routerConnect();
 #else
-    // Проверяем, использовать ли Ethernet вместо WiFi
+    // Читаем флаги управления сетью (по умолчанию WiFi включён, Ethernet выключен — обратная совместимость)
     bool useEthernet = jsonReadBool(settingsFlashJson, "useEthernet");
+    bool useWiFi     = jsonReadBool(settingsFlashJson, "useWiFi");
+
+    // Ethernet (W5500) инициализируется только при useEthernet == 1.
+    // При useEthernet == 0 SPI Ethernet не трогаем, чтобы не захватывать GPIO MOSI и т.д.
+    bool ethReady = false;
     if (useEthernet) {
-        SerialPrint("i", "NET", "Using Ethernet connection");
-        ethernetInit();
+        SerialPrint("i", "NET", "Using Ethernet connection (W5500)");
+        ethReady = ethernetInit();
+        if (!ethReady) {
+            SerialPrint("w", "NET", "Ethernet initialization failed at boot, will retry later");
+        }
     } else {
-        // Используем WiFi по умолчанию.
-        // Автоопределение W5500 убрано: при useEthernet == 0 не инициализируем SPI Ethernet,
-        // чтобы не захватывать GPIO 23 (MOSI по умолчанию), который может использоваться под relay.
+        SerialPrint("i", "NET", "Ethernet disabled");
+    }
+
+    // WiFi инициализируется только при useWiFi == 1.
+    // useWiFi == 0 + useEthernet == 1 => работаем только по Ethernet, WiFi полностью выключен.
+    // useWiFi == 1 + useEthernet == 1 => работаем по Ethernet и WiFi (два DHCP-IP).
+    if (useWiFi) {
         SerialPrint("i", "NET", "Using WiFi connection");
         WiFiUtilsItit();
+    } else {
+        SerialPrint("i", "NET", "WiFi disabled by config");
+        WiFi.disconnect(true);
+        WiFi.mode(WIFI_OFF);
     }
 #endif
+// инициализация Ethernet HTTP/WebSocket серверов только при живом Ethernet
+#if defined(ESP32) || defined(ESP8266)
+    if (ethReady) {
+        ethernetServersInit();
+    }
+#endif
+
 // инициализация асинхронного веб сервера и веб сокетов
 #ifdef ASYNC_WEB_SERVER
     asyncWebServerInit();
@@ -236,10 +262,13 @@ void setup() {
 
 // инициализация стандартного веб сервера и веб сокетов
 #ifdef STANDARD_WEB_SERVER
-    standWebServerInit();
+    // Defer WebServer start until network is up (Ethernet/WiFi).
+    // The lazy init is triggered from loop() on first isNetworkActive().
+    // standWebServerInit();  // called lazily
 #endif
 #ifdef STANDARD_WEB_SOCKETS
-    standWebSocketsInit();
+    // Defer WebSocket server start until network is up.
+    // standWebSocketsInit();  // called lazily
 #endif
 
     stopErrorMarker(SETUPINET_ERRORMARKER);
@@ -354,17 +383,55 @@ void loop() {
     if (benchTaskItem) benchTaskItem->preTaskFunction("webServer");
 #ifdef STANDARD_WEB_SERVER
     initErrorMarker(HTTP_ERRORMARKER);
-    HTTP.handleClient();
+    standWebServerLazyInit();
+    if (standWebServerInitialized) {
+        HTTP.handleClient();
+    }
     stopErrorMarker(HTTP_ERRORMARKER);
 #endif
     if (benchTaskItem) benchTaskItem->postTaskFunction("webServer");
     if (benchTaskItem) benchTaskItem->preTaskFunction("webSocket");
 #ifdef STANDARD_WEB_SOCKETS
     initErrorMarker(SOCKETS_ERRORMARKER);
-    standWebSocket.loop();
+    standWebSocketsLazyInit();
+    if (standWebSocketsInitialized) {
+        // WiFi WS обслуживаем всегда: при активном Ethernet порт 81 по WiFi иначе
+        // принимает TCP, но не отвечает на handshake ("Подключение через N сек.").
+        standWebSocket.loop();
+    }
     stopErrorMarker(SOCKETS_ERRORMARKER);
 #endif
     if (benchTaskItem) benchTaskItem->postTaskFunction("webSocket");
+    if (benchTaskItem) benchTaskItem->preTaskFunction("ethServers");
+#if defined(ESP32) || defined(ESP8266)
+    ethernetServersLoop();
+#endif
+    if (benchTaskItem) benchTaskItem->postTaskFunction("ethServers");
+
+    // Periodically reevaluate network services: Ethernet may appear/disappear,
+    // and WiFi web/WS servers should start as fallback when Ethernet is down.
+    static unsigned long lastNetReevaluate = 0;
+    static bool lastEthActive = false;
+    static bool firstEvalDone = false;
+    if (millis() - lastNetReevaluate > 5000) {
+        lastNetReevaluate = millis();
+        bool useEth = jsonReadBool(settingsFlashJson, "useEthernet");
+        bool ethActive = useEth && isEthernetConnected();
+        if (!firstEvalDone) {
+            // First evaluation: sync with servers already started in setup()
+            lastEthActive = ethActive;
+            firstEvalDone = true;
+            SerialPrint("i", "NET", "Network reevaluate init: Ethernet " + String(ethActive ? "active" : "inactive"));
+        } else if (ethActive && !lastEthActive) {
+            SerialPrint("i", "NET", "Ethernet became active, starting Ethernet servers");
+            ethernetServersInit();
+        } else if (!ethActive && lastEthActive) {
+            SerialPrint("w", "NET", "Ethernet lost, stopping Ethernet servers");
+            ethernetServersStop();
+        }
+        lastEthActive = ethActive;
+    }
+
     if (benchTaskItem) benchTaskItem->preTaskFunction("mqtt");
     initErrorMarker(MQTT_ERRORMARKER);
     mqttLoop();

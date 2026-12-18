@@ -1,11 +1,15 @@
 #include "WsServer.h"
 #include "classes/IoTScenario.h"
+#include "utils/EthernetServers.h"
 #ifdef ESP32
 #include <esp_task_wdt.h>
 #endif
 extern IoTScenario iotScen;
 
 #ifdef STANDARD_WEB_SOCKETS
+
+bool standWebSocketsInitialized = false;
+
 void standWebSocketsInit() {
     standWebSocket.begin();
     standWebSocket.onEvent(webSocketEvent);
@@ -19,6 +23,32 @@ void standWebSocketsInit() {
     {
         ws_clients[i] = -1;
     }
+    standWebSocketsInitialized = true;
+}
+
+// Lazy initialization wrapper: defer WebSocket server start until a network
+// interface is ready. Prevents the lwip "Invalid mbox" panic when begin() is
+// called before Ethernet/WiFi has brought up an interface.
+void standWebSocketsLazyInit() {
+    if (standWebSocketsInitialized) return;
+    if (!isNetworkActive()) return;
+
+    // Always start the WiFi WebSocket server if WiFi is enabled and has a usable
+    // interface (STA or AP). It acts as a fallback when Ethernet is down and
+    // coexists with Ethernet WS on a different network path.
+    bool useWiFi = jsonReadBool(settingsFlashJson, "useWiFi");
+    bool wifiActive = (WiFi.status() == WL_CONNECTED) || (useWiFi && getNumAPClients() > 0);
+
+    if (!useWiFi && !wifiActive) {
+        // WiFi disabled and not active — nothing to do for WiFi WS.
+        if (isEthernetConnected()) {
+            standWebSocketsInitialized = true;
+            SerialPrint("i", "WS", "WiFi WebSocket skipped (WiFi disabled, Ethernet active)");
+        }
+        return;
+    }
+
+    standWebSocketsInit();
 }
 
 void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length) {
@@ -443,6 +473,11 @@ void publishStatusWs(const String& topic, const String& data) {
     jsonWriteStr(json, "status", data);
     jsonWriteStr(json, "topic", path);
     sendStringToWs("status", json, -1);
+    // также рассылаем по Ethernet WS клиентам, если они есть
+#if defined(ESP32) || defined(ESP8266)
+    String ethMsg = "status|0012|" + json;
+    ethWsBroadcastBIN((const uint8_t*)ethMsg.c_str(), ethMsg.length());
+#endif
 }
 
 // публикация дополнительных json сообщений в ws
@@ -598,6 +633,9 @@ void sendStringToWs(const String& header, String& payload, int client_id) {
 #elif defined (STANDARD_WEB_SOCKETS)
     if (client_id == -1) {
         standWebSocket.broadcastBIN((const uint8_t*)msg.c_str(), totalSize);
+#if defined(ESP32) || defined(ESP8266)
+        ethWsBroadcastBIN((const uint8_t*)msg.c_str(), totalSize);
+#endif
     } else {
         standWebSocket.sendBIN(client_id, (const uint8_t*)msg.c_str(), totalSize);
     }
