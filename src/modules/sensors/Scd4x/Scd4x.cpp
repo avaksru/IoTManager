@@ -24,7 +24,7 @@ class Scd4xDriver {
 public:
     explicit Scd4xDriver(uint8_t address = 0x62)
         : _addr(address), _online(false), _initialized(false),
-          _lastRetryMs(0), _lastReadMs(0), _hasSample(false),
+          _lastRetryMs(0), _lastReadMs(0), _lastStatusLogMs(0), _hasSample(false),
           _co2(0), _temperature(0.0f), _humidity(0.0f) {}
 
     bool begin() {
@@ -32,6 +32,7 @@ public:
         _initialized = false;
         _online = false;
         _hasSample = false;
+        _lastStatusLogMs = 0;
         if (!ensureI2C()) return false;
         Wire.beginTransmission(_addr);
         if (Wire.endTransmission() != 0) {
@@ -100,6 +101,13 @@ public:
         }
         if ((ready & 0x07FF) == 0) {
             _online = true;
+            unsigned long now = millis();
+            bool noRecentSample = !_hasSample || now - _lastReadMs >= 15000;
+            if (noRecentSample && now - _lastStatusLogMs >= 5000) {
+                _lastStatusLogMs = now;
+                SerialPrint("w", "SCD4x", "Waiting for measurement, data-ready=0x" +
+                                             uint64ToStringIoTM(ready, 16));
+            }
             return _hasSample && (millis() - _lastReadMs) < 5000;
         }
 
@@ -127,6 +135,10 @@ public:
         _online = true;
         _lastReadMs = millis();
         _hasSample = true;
+        _lastStatusLogMs = 0;
+        SerialPrint("i", "SCD4x", "Measurement CO2=" + String(_co2, 0) +
+                                     " ppm, T=" + String(_temperature, 1) +
+                                     " C, RH=" + String(_humidity, 1) + "%");
         return true;
     }
 
@@ -152,6 +164,7 @@ private:
     bool _initialized;
     unsigned long _lastRetryMs;
     unsigned long _lastReadMs;
+    unsigned long _lastStatusLogMs;
     bool _hasSample;
 
     float _co2;
@@ -237,6 +250,8 @@ public:
         if (_scd && _scd->readAll()) {
             value.isDecimal = true;
             regEvent(_scd->getCo2(), "Scd4xco2");
+        } else if (_scd && !isValueSet()) {
+            suspendNextDoByInt(1000);
         }
     }
 
@@ -256,6 +271,8 @@ public:
         if (_scd && _scd->readAll()) {
             value.isDecimal = true;
             regEvent(_scd->getTemperature(), "Scd4xt");
+        } else if (_scd && !isValueSet()) {
+            suspendNextDoByInt(1000);
         }
     }
 
@@ -275,6 +292,8 @@ public:
         if (_scd && _scd->readAll()) {
             value.isDecimal = true;
             regEvent(_scd->getHumidity(), "Scd4xh");
+        } else if (_scd && !isValueSet()) {
+            suspendNextDoByInt(1000);
         }
     }
 

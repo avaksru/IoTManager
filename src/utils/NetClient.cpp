@@ -23,11 +23,8 @@ Client* NetClient::selectClient(const char* host, uint16_t port) {
     // радиомодуль по какой-то причине сообщает WL_CONNECTED.
     bool useWiFi = jsonReadBool(settingsFlashJson, "useWiFi");
     bool wifiUp = useWiFi && (WiFi.status() == WL_CONNECTED);
-    bool ethUp = false;
 #ifdef NETCLIENT_ETHERNET_SUPPORTED
-    ethUp = isEthernetConnected();
-#endif
-
+    bool ethUp = isEthernetConnected();
     String pref;
     // Читаем предпочтительный интерфейс из настроек (wifi/eth/auto).
     // Для совместимости значение по умолчанию — "auto".
@@ -35,10 +32,12 @@ Client* NetClient::selectClient(const char* host, uint16_t port) {
         pref = F("auto");
     }
     pref.toLowerCase();
+#endif
 
     Client* chosen = nullptr;
     bool chooseEth = false;
 
+#ifdef NETCLIENT_ETHERNET_SUPPORTED
     // useWiFi == 0 полностью исключает WiFi из выбора.
     if (!useWiFi && ethUp) {
         chosen = &ethClient;
@@ -69,6 +68,11 @@ Client* NetClient::selectClient(const char* host, uint16_t port) {
             chooseEth = true;
         }
     }
+#else
+    if (wifiUp) {
+        chosen = &wifiClient;
+    }
+#endif
 
     if (chosen == nullptr) {
         SerialPrint("E", F("NET"), F("No active network interface available"));

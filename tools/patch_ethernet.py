@@ -1,5 +1,4 @@
 import os
-import sys
 
 LIB_ETHERNET_DIR = None
 
@@ -27,21 +26,6 @@ def find_ethernet_dir():
         if os.path.exists(os.path.join(candidate, "EthernetClient.cpp")):
             LIB_ETHERNET_DIR = candidate
             return candidate
-        try:
-            for item in sorted(os.listdir(libdeps)):
-                if item == env_dir or item.startswith(env_dir + "_"):
-                    candidate = os.path.join(libdeps, item, "Ethernet", "src")
-                    if os.path.exists(os.path.join(candidate, "EthernetClient.cpp")):
-                        LIB_ETHERNET_DIR = candidate
-                        return candidate
-        except Exception:
-            pass
-
-    if libdeps:
-        for root, dirs, files in os.walk(libdeps):
-            if "EthernetClient.cpp" in files and "EthernetServer.cpp" in files:
-                LIB_ETHERNET_DIR = root
-                return root
     return None
 
 
@@ -62,7 +46,6 @@ def patch_file(path, marker, old, new):
         f.write(content)
     print("[patch_ethernet] patched: " + path)
     return True
-
 
 def patch_ethernet_library():
     eth_dir = find_ethernet_dir()
@@ -96,7 +79,19 @@ def patch_ethernet_library():
 void EthernetClient::stop()""",
     )
 
-    # 2) Fix accept(): do not allow begin() to reuse the accepted socket.
+    # Preserve the library's begin() implementation for both Server APIs.
+    server_begin = "\tvirtual void begin();\n\tvoid begin(uint16_t port) { (void)port; begin(); }"
+    with open(client_h, "r") as f:
+        content = f.read()
+    broken_begin = "\tvirtual void begin(uint16_t port=0) { (void)port; }"
+    if broken_begin in content:
+        with open(client_h, "w") as f:
+            f.write(content.replace(broken_begin, server_begin, 1))
+        print("[patch_ethernet] repaired server begin: " + client_h)
+    else:
+        patch_file(client_h, "void begin(uint16_t port)", "\tvirtual void begin();", server_begin)
+
+    # 3) Fix accept(): do not allow begin() to reuse the accepted socket.
     patch_file(
         server_cpp,
         "server_port[saved_sockindex] = 0;",

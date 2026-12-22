@@ -3,6 +3,8 @@
 #include "utils/SerialPrint.h"
 
 void scanI2C() {
+    if (!ensureI2C()) return;
+
     byte error, address;
     int nDevices;
     String message = "";
@@ -37,19 +39,22 @@ static bool _i2cInitialized = false;
 bool ensureI2C() {
     if (_i2cInitialized) return true;
 
-    int pinSCL, pinSDA, i2cFreq;
-    jsonRead(settingsFlashJson, "pinSCL", pinSCL, false);
-    jsonRead(settingsFlashJson, "pinSDA", pinSDA, false);
-    jsonRead(settingsFlashJson, "i2cFreq", i2cFreq, false);
-
-    if (!pinSCL || !pinSDA || !i2cFreq) {
-        pinSCL = SCL;
-        pinSDA = SDA;
-        i2cFreq = 100000;
+    int pinSCL = SCL, pinSDA = SDA, i2cFreq = 100000;
+    if (jsonReadBool(settingsFlashJson, "i2c")) {
+        if (!jsonRead(settingsFlashJson, "pinSCL", pinSCL, false) ||
+            !jsonRead(settingsFlashJson, "pinSDA", pinSDA, false) ||
+            !jsonRead(settingsFlashJson, "i2cFreq", i2cFreq, false) ||
+            i2cFreq <= 0) {
+            SerialPrint("e", "I2C", "Invalid I2C pin or frequency settings");
+            return false;
+        }
     }
 
 #ifdef ESP32
-    Wire.begin(pinSDA, pinSCL, (uint32_t)i2cFreq);
+    if (!Wire.begin(pinSDA, pinSCL, (uint32_t)i2cFreq)) {
+        SerialPrint("e", "I2C", "Failed to initialize I2C");
+        return false;
+    }
 #elif defined(ESP8266)
     Wire.begin(pinSDA, pinSCL);
     Wire.setClock(i2cFreq);
@@ -58,6 +63,9 @@ bool ensureI2C() {
 #endif
 
     _i2cInitialized = true;
+    SerialPrint("i", "I2C", "Requested SDA=" + String(pinSDA) +
+                                ", SCL=" + String(pinSCL) +
+                                ", frequency=" + String(i2cFreq) + " Hz");
     return true;
 }
 #endif

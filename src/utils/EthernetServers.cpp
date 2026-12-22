@@ -1,6 +1,18 @@
 #include "utils/EthernetServers.h"
 
-#if defined(ESP32) || defined(ESP8266)
+#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
+
+void ethernetServersInit() {}
+void ethernetServersStop() {}
+void ethernetServersLoop() {}
+boolean ethernetServersActive() { return false; }
+void ethWsSendTXT(uint8_t, const String&) {}
+void ethWsSendBIN(uint8_t, const uint8_t*, size_t, bool, bool) {}
+void ethWsBroadcastTXT(const String&) {}
+void ethWsBroadcastBIN(const uint8_t*, size_t) {}
+int getEthWSClients() { return 0; }
+
+#elif defined(ESP32) || defined(ESP8266)
 
 #include "utils/EthernetClientHack.h"
 #include "utils/EthernetUtils.h"
@@ -1073,8 +1085,8 @@ void ethernetServersInit() {
         SerialPrint("i", "ETH", "Ethernet servers not started (Ethernet not connected)");
         return;
     }
-    ethHTTPServer.begin();
-    ethWSServer.begin();
+    ethHTTPServer.begin(0);
+    ethWSServer.begin(0);
     ethServersInitialized = true;
     for (int i = 0; i < ETH_WS_CLIENT_MAX; i++) {
         ethWsClients[i].connected = false;
